@@ -11,7 +11,7 @@ import { home, listSessions, newId, readPeers, readSession, rememberProject, sav
 
 // A copy of every laptop chat on your server, so the server can take over when the laptop is off.
 //
-// After each turn on the laptop, Kuvend sends the server what changed: the turns, the new lines of the
+// After each turn on the laptop, Reverlo sends the server what changed: the turns, the new lines of the
 // agent's own chat file, and the code as a git bundle of just the new objects. The server keeps the copy
 // under the same session id, read-only. With the laptop off, "Continue here" on the server takes the copy
 // over (full context: the agent resumes the same chat file); the laptop learns of it on its next try and
@@ -114,7 +114,7 @@ function check(p: any): MirrorPackage {
     (p.agentFile === null || (typeof p.agentFile?.text === "string" && Number.isInteger(p.agentFile.from) && p.agentFile.from >= 0 && /^[\w.-]+\.jsonl$/.test(p.agentFile.name))) &&
     (p.bundle === null || (p.bundle?.ref === `refs/kuvend/mirror/${p.id}` && /^[0-9a-f]{40}$/.test(p.bundle.sha) && (p.bundle.base === null || /^[0-9a-f]{40}$/.test(p.bundle.base)) && typeof p.bundle.data === "string")) &&
     (p.sha === null || /^[0-9a-f]{40}$/.test(p.sha));
-  if (!ok) throw new Error("That isn't a Kuvend copy.");
+  if (!ok) throw new Error("That isn't a Reverlo copy.");
   return p as MirrorPackage;
 }
 
@@ -294,7 +294,7 @@ async function linkBack(peer: Peer) {
   let st = remote.status();
   if (!st.on) st = await remote.startRemote(serving.port, serving.handler, "tailscale").catch(() => st);
   if (!st.on || !st.url || st.route !== "tailscale") return;
-  // Linked already, at this address: nothing to do. A new address (Kuvend came up on another port): link again.
+  // Linked already, at this address: nothing to do. A new address (Reverlo came up on another port): link again.
   if (peer.linked === st.url) return;
   const url = st.url;
   const { code } = remote.newPairingCode();

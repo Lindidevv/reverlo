@@ -1,5 +1,5 @@
 ---
-name: Kuvend
+name: Reverlo
 description: One calm room at blue hour where coding agents work through your chats; every turn can be checked, undone, saved, or carried to your phone and server.
 colors:
   desk: "#07080c"
@@ -117,20 +117,20 @@ components:
 > **v3, dusk (2026-11-08).** The console became a room. A drawn backdrop (ridgelines of the Accursed
 > Mountains at blue hour, seeded SVG, no image to load) sits behind everything; what floats over it is
 > frosted glass (`.glass`, `.glass-quiet`), cards on it are faint plates (`.plate`). Instrument Serif
-> (`.display`) carries the few sentences Kuvend says to you; Geist carries the work. Controls are pills,
+> (`.display`) carries the few sentences Reverlo says to you; Geist carries the work. Controls are pills,
 > the primary action a warm white with a dawn glow (`--color-dawn`). The chat is one reading column:
 > your message a bubble on the right, the agent's reply as plain prose under its name. Changes, Run,
 > Save and Notes moved from a fixed third column into a glass sheet. Below, older notes still describe
 > v1/v2 where they don't conflict.
 
 
-# Design System: Kuvend
+# Design System: Reverlo
 
 ## Overview
 
 **Creative North Star: "The Recording Console", v2: sleek graphite**
 
-Kuvend looks like a recording desk, not a code editor. Panels are anodized charcoal laid in tonal steps, labels are cream silkscreen in a condensed face, each agent is a channel with its own cap colour, and every quantity reads on one green-amber-red meter ramp. The surface is flat. Depth comes from the step between panels and from hairline rules, never from shadows on resting surfaces.
+Reverlo looks like a recording desk, not a code editor. Panels are anodized charcoal laid in tonal steps, labels are cream silkscreen in a condensed face, each agent is a channel with its own cap colour, and every quantity reads on one green-amber-red meter ramp. The surface is flat. Depth comes from the step between panels and from hairline rules, never from shadows on resting surfaces.
 
 The metaphor is the take. Each message sent to an agent becomes a numbered take on tape: the take records what the agent did, the files it touched appear as meters, and a take can be undone, or sent to the other channel for a second listen. The metaphor stays on objects (take, tape, channel, second listen, cap). Controls use plain verbs (Undo, Save, Check). Density is calm and beginner-first: one reading column of at most 820px, with raw diffs, command output and logs folded behind rows and never open by default. The desk refuses the dark-IDE shell of sidebar, chat and diff, and carries one functional accent, signal amber.
 
@@ -204,7 +204,7 @@ All three are loaded locally from `@fontsource` in `web/src/index.css`. Nothing 
 ### Hierarchy
 - **Display** (600, `clamp(30px, 4vw, 44px)`, line-height 1.08, letter-spacing -0.025em): the Launch headline only, "Put your agents to work on a project."
 - **Headline** (600, 22px, letter-spacing -0.01em, line-height inherits 1.55): the project name on a new session, and "The tape is empty."
-- **Title** (500 to 600, 15 to 16px): take prompts (16px, 500, whitespace kept), session titles in the top rail (15px, 500), rack titles (14px, silk when selected), the Kuvend wordmark (17px, 600, -0.01em).
+- **Title** (500 to 600, 15 to 16px): take prompts (16px, 500, whitespace kept), session titles in the top rail (15px, 500), rack titles (14px, silk when selected), the Reverlo wordmark (17px, 600, -0.01em).
 - **Body** (400, 15px, line-height 1.55): base text, composer text (15px at 1.6). Agent replies render at 15px with line-height 1.65, capped at 72ch. Secondary body runs 13.5 to 14px in silk-2.
 - **Label** (Barlow Semi Condensed 500, 12.5px, letter-spacing 0.01em, silk-2): silkscreen captions such as "Sessions", "Channel", "What it may do". Scribble strips use 600 at 12 to 13px. The mode switch and monitor tabs use 600 at 13 to 14px.
 - **Mono** (JetBrains Mono 400, 12 to 12.5px, line-height 1.6): file paths, tool rows, diff lines, run output (12px), take numbers (12px), the model field (12px), install commands (12.5px).
@@ -362,7 +362,7 @@ Plain, calm and exact. No hype, no exclamation marks, no emoji, and no invented 
 
 - **Verbs on controls, sentence case:** "Start session", "Check before saving", "Undo this take", "Run the app", "Send this error to the agent", "Bring the copy back".
 - **Everyday words over git words:** Save, not commit. Undo, not revert. A safe copy, not a branch or a worktree. "Bring the copy back", not merge. Git terms ("branch", "git") appear only where a developer needs them.
-- **Errors name the cause and the next step:** "Kuvend isn't running. Start it again from your terminal."
+- **Errors name the cause and the next step:** "Reverlo isn't running. Start it again from your terminal."
 - **Empty states say what to do next:** "The tape is empty." followed by the instruction.
 - **Objects, not metaphors on controls:** take, tape, channel, second listen, cap. "Mixdown" is code-only.
 - **Undo, not drop:** controls say Undo. "Drop" appears only in prose (the Launch lede and the empty-tape text). Prefer Undo.

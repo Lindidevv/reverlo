@@ -292,3 +292,10 @@ h1 span:last-child { color:var(--color-accent); }
   .launch .cmd { margin-top:6px; }
   h1 { font-size:10svh; }
 }
+
+.launch .cmd { max-width:100%; text-align:left; }
+.launch .cmd code { font-size:clamp(12px,1.1vw,15px); }
+@media(max-width:480px), (max-height:609px) {
+  .launch .cmd code { padding-inline:8px; line-height:1.3; }
+  .launch button { min-width:58px; padding-inline:10px; }
+}

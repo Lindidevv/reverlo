@@ -7,7 +7,7 @@ import { killTree, run, start } from "./proc.js";
 import { home } from "./store.js";
 
 // Continue on your phone. The agents keep running on this computer (that is what keeps every skill,
-// MCP server, hook, project note and login exactly the same); the phone only drives Kuvend's page.
+// MCP server, hook, project note and login exactly the same); the phone only drives Reverlo's page.
 //
 // - A route to the phone: Tailscale when it's running (a private, encrypted network between your own
 //   devices, nothing public), else a Cloudflare quick tunnel (an HTTPS link, no account).
@@ -211,7 +211,7 @@ async function viaTunnel(port: number) {
     child.stderr?.on("data", read);
     child.on("error", (e: NodeJS.ErrnoException) => {
       clearTimeout(timer);
-      reject(new RemoteError(e.code === "ENOENT" ? `To reach your phone without Tailscale, Kuvend uses Cloudflare's free tunnel. Install it once: ${CLOUDFLARED_INSTALL}` : e.message));
+      reject(new RemoteError(e.code === "ENOENT" ? `To reach your phone without Tailscale, Reverlo uses Cloudflare's free tunnel. Install it once: ${CLOUDFLARED_INSTALL}` : e.message));
     });
     child.on("exit", () => {
       clearTimeout(timer);
@@ -245,7 +245,7 @@ function keepAwake() {
   } else if (process.platform === "darwin") {
     st.awake = start("caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
   } else {
-    st.awake = start("systemd-inhibit", ["--what=idle:sleep", "--who=Kuvend", "--why=Phone access is on", "sleep", "infinity"], { stdio: "ignore" });
+    st.awake = start("systemd-inhibit", ["--what=idle:sleep", "--who=Reverlo", "--why=Phone access is on", "sleep", "infinity"], { stdio: "ignore" });
   }
   st.awake.on("error", () => (st.awake = null)); // not available on this system: carry on without it
 }
@@ -266,7 +266,7 @@ function clear() {
 }
 
 // Phone access stays on across restarts until you turn it off: a paired phone's home-screen app just
-// works whenever Kuvend runs. (A Tailscale address stays the same; a quick tunnel gets a new one.)
+// works whenever Reverlo runs. (A Tailscale address stays the same; a quick tunnel gets a new one.)
 const keepFile = () => path.join(home(), "remote.json");
 export function keptRoute(): "auto" | Route | null {
   try {
@@ -292,7 +292,7 @@ export async function startRemote(port: number, handler: http.RequestListener, w
   return status();
 }
 
-// `forget`: you turned it off. Quitting Kuvend leaves it remembered, so it comes back on next start.
+// `forget`: you turned it off. Quitting Reverlo leaves it remembered, so it comes back on next start.
 export function stopRemote(forget = true) {
   killTree(st.tunnel ?? undefined);
   st.tunnel = null;

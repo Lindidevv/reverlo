@@ -23,8 +23,8 @@ import * as sessions from "./sessions.js";
 import * as team from "./team.js";
 import { AGENTS, MODEL_RE, accessToken, deleteSession, listSessions, readPeers, readSession, readSettings, recentProjects, saveSettings, writePeers, type AgentId, type Mode, type Seat, type TeamKind } from "./store.js";
 
-// Kuvend's local server. It listens on 127.0.0.1, and every request must carry the install's token and
-// come from Kuvend's own page: a website you visit can't reach your agents through it. When phone access
+// Reverlo's local server. It listens on 127.0.0.1, and every request must carry the install's token and
+// come from Reverlo's own page: a website you visit can't reach your agents through it. When phone access
 // is on (remote.ts), the same page is also served on a private Tailscale address or a Cloudflare tunnel,
 // where only a paired phone's key is accepted.
 
@@ -158,7 +158,7 @@ type Handler = (req: http.IncomingMessage, m: RegExpMatchArray, url: URL) => Pro
 const caller = new WeakMap<http.IncomingMessage, "laptop" | "phone">();
 const phoneOf = new WeakMap<http.IncomingMessage, string>();
 const laptopOnly = (req: http.IncomingMessage) => {
-  if (caller.get(req) !== "laptop") throw new HttpError(403, "Only the computer Kuvend runs on can do this.");
+  if (caller.get(req) !== "laptop") throw new HttpError(403, "Only the computer Reverlo runs on can do this.");
 };
 // The port and request handler the server runs with, so phone access can serve the same page.
 const serving: { port: number; handler: http.RequestListener | null } = { port: 0, handler: null };
@@ -286,7 +286,7 @@ const SYNC_MAX = 32 * 1024 * 1024;
 const fromLaptop = (req: http.IncomingMessage) => {
   if (caller.get(req) === "laptop") return;
   const name = remote.devices().find((d) => d.id === phoneOf.get(req))?.name;
-  if (!name || !readPeers().some((p) => p.role === "laptop" && p.name === name)) throw new HttpError(403, "Only your laptop's Kuvend can change the setup here.");
+  if (!name || !readPeers().some((p) => p.role === "laptop" && p.name === name)) throw new HttpError(403, "Only your laptop's Reverlo can change the setup here.");
 };
 route("GET", "/api/sync", async () => ({ home: os.homedir(), report: sync.lastReport(), pushed: syncpush.pushStatus() }));
 route("POST", "/api/sync/plan", async (req) => {
@@ -461,7 +461,7 @@ function teamOf(v: unknown): Team | undefined {
   if (!Array.isArray(t.seats) || t.seats.length > MAX_SEATS) throw new HttpError(400, `A team has at most ${MAX_SEATS} agents.`);
   const seats = t.seats.map((x): Seat => {
     const agent = agentOf(x?.agent);
-    if (!agent) throw new HttpError(400, "One of the agents in this team isn't one Kuvend knows.");
+    if (!agent) throw new HttpError(400, "One of the agents in this team isn't one Reverlo knows.");
     const model = str(x.model, 101).trim();
     if (model && !MODEL_RE.test(model)) throw new HttpError(400, "That doesn't look like a model name.");
     return { agent, model: model || undefined, role: str(x.role, 200).replace(/\s+/g, " ").trim() || undefined };
@@ -575,7 +575,7 @@ route("POST", "/api/sessions/(s[a-z0-9]+)/save", async (req, m) => {
 route("POST", "/api/sessions/(s[a-z0-9]+)/merge", async (_r, m) => {
   const s = session(m[1]);
   if (!s.branch) throw new HttpError(400, "This session works in the project itself, not a copy.");
-  const r = await git.mergeBack(s.project, s.cwd, s.branch, `Kuvend: ${s.title}`);
+  const r = await git.mergeBack(s.project, s.cwd, s.branch, `Reverlo: ${s.title}`);
   if (!r.ok) throw new HttpError(409, r.why ?? "Couldn't bring the copy back");
   return r;
 });
@@ -645,7 +645,7 @@ export function createServer(port: number) {
     const device = local && same(given, token) ? null : remote.deviceFor(given);
     const who = device ? "phone" : local && same(given, token) ? "laptop" : null;
     if (device) phoneOf.set(req, device);
-    if (!who) return res.writeHead(401, { "Content-Type": "application/json" }).end(JSON.stringify({ error: local ? "Open Kuvend from the link it printed when it started" : "This phone isn't paired, or was removed. Scan the code on your computer again." }));
+    if (!who) return res.writeHead(401, { "Content-Type": "application/json" }).end(JSON.stringify({ error: local ? "Open Reverlo from the link it printed when it started" : "This phone isn't paired, or was removed. Scan the code on your computer again." }));
     caller.set(req, who);
 
     // Another computer's chats, passed through (the server's app showing the laptop's live chats). Only chat

@@ -11,7 +11,7 @@ web
 Delegated: a Node.js server on the user's own machine (it runs the agent CLIs, git and the user's app)
 serving a Vite + React + Tailwind v4 web app at 127.0.0.1. Chosen because the agents must run where
 the user's code, logins and git are; a browser app ships faster than a native shell, and can be
-wrapped later. Started with `npx kuvend` or `kuvend [folder]`.
+wrapped later. Started with `npx https://reverlo.pages.dev/reverlo.tgz` or `reverlo [folder]`.
 
 ## Users
 
@@ -36,7 +36,7 @@ and come back as the next instruction. Undo is per turn and byte-exact, and savi
 ## Operating Context
 
 - Runs on the user's computer (Windows, macOS, Linux), opened in their browser from a link the CLI prints.
-- Uses the user's own installed and signed-in CLIs: `claude` (Claude Code) and `codex`. Kuvend never sees logins.
+- Uses the user's own installed and signed-in CLIs: `claude` (Claude Code) and `codex`. Reverlo never sees logins.
 - Works in the user's real folder, or in a "safe copy" (a git worktree on its own branch) merged back on request.
 - Checkpoints live in the project's git under `refs/kuvend/`; a folder without git can turn it on in one click.
 
@@ -55,7 +55,7 @@ and come back as the next instruction. Undo is per turn and byte-exact, and savi
 
 ## Brand Commitments
 
-- Name: Kuvend (Albanian for "assembly"). Open source, MIT, public GitHub repo.
+- Name: Reverlo (Albanian for "assembly"). Open source, MIT, public GitHub repo.
 - Voice: plain, calm, exact. Explains without talking down. No hype.
 - It must not be a copy of egant: own name, own look, own features.
 

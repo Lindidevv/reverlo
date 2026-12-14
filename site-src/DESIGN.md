@@ -1,4 +1,4 @@
-# Kuvend download page • Persuade
+# Reverlo download page • Persuade
 
 First-time agent users need an immediate launch command and a way to understand undo before installing. Keep the static HTML, local Geist and esbuild so the site can ship independently of the app.
 
@@ -12,7 +12,7 @@ Scores in order of originality, fit, feasibility and portability (lower portabil
 Choose the reel because a reversible take is the product's unit of work. Fan, rewind and file the prints. Use real project screenshots among bespoke typographic posters instead of generic floating editor windows.
 
 ## System
-Dusk terrace. The app�s painted evening sky fades to ink #0b0d14 as the reel opens. Use silk #eef0f5, muted #a9aebb, dawn #f6d3a8, clay #e8a581 and blue #526c92. Local Instrument Serif for the greeting and headings, Geist for controls, Geist Mono for commands. Display at 8.1vw, 1 leading, -.035em. Full viewport, 4.5vw edges, split feature sections. Short landscape screens keep copy beside the reel. Use rounded actions and lightly softened prints. One GSAP ticker, gentle scroll fades and 220ms control responses. Reduced motion keeps the assembled reel and full-strength screenshots.
+Dusk terrace. The app–s painted evening sky fades to ink #0b0d14 as the reel opens. Use silk #eef0f5, muted #a9aebb, dawn #f6d3a8, clay #e8a581 and blue #526c92. Local Instrument Serif for the greeting and headings, Geist for controls, Geist Mono for commands. Display at 8.1vw, 1 leading, -.035em. Full viewport, 4.5vw edges, split feature sections. Short landscape screens keep copy beside the reel. Use rounded actions and lightly softened prints. One GSAP ticker, gentle scroll fades and 220ms control responses. Reduced motion keeps the assembled reel and full-strength screenshots.
 
     [mark     sections     install]
     [        greeting             ]

@@ -230,7 +230,7 @@ export function collect(src: string, dest: string): Bundle {
   // laptop itself (its OS, its shell), so the copy says where it now is.
   for (const rel of ["CLAUDE.md", "AGENTS.md"])
     if (exists(rel))
-      put(rel, `> Copied from your laptop by Kuvend. This copy is on the server (home ${dest}): notes below about the laptop's machine don't apply here.\n\n${map(text(rel))}`);
+      put(rel, `> Copied from your laptop by Reverlo. This copy is on the server (home ${dest}): notes below about the laptop's machine don't apply here.\n\n${map(text(rel))}`);
 
   json(".claude/settings.json", (s) => {
     if (s.hooks) {
@@ -303,7 +303,7 @@ export const read = (b: Bundle, p: string): Buffer => {
 };
 
 // Hashes of files on disk, remembered by size and modification time: after the first sync, a sync is
-// a stat of each file. Hashing yields to the event loop now and then, so Kuvend stays responsive.
+// a stat of each file. Hashing yields to the event loop now and then, so Reverlo stays responsive.
 const shaCache = new Map<string, { size: number; mtimeMs: number; sha: string }>();
 const sha256 = (d: Buffer) => crypto.createHash("sha256").update(d).digest("hex");
 export async function manifest(b: Bundle): Promise<ManifestEntry[]> {

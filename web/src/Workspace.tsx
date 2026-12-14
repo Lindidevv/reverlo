@@ -232,7 +232,7 @@ export function Workspace({ id, remote, state, onHome, refreshState, onNav, onRu
                   </MenuItem>
                 )}
                 <MenuItem icon={<Trash2 className="h-3.5 w-3.5" />} danger onClick={() => (setMenu(false), void act("delete", async () => (await api(`/api/sessions/${id}`, { method: "DELETE" }), onHome())))}>
-                  Remove from Kuvend
+                  Remove from Reverlo
                 </MenuItem>
               </div>
             </>

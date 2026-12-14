@@ -201,7 +201,7 @@ test("the home folder's CLAUDE.md (rules for every project under it) goes too, m
   put(src, "CLAUDE.md", `# Rules\n- Machine: Windows 11.\n- Projects live in ${src}\\Desktop\\claude.`);
   const b = sync.collect(src, "/home/kuvend");
   const text = sync.read(b, "CLAUDE.md").toString();
-  assert.match(text, /^> Copied from your laptop by Kuvend\. This copy is on the server/);
+  assert.match(text, /^> Copied from your laptop by Reverlo\. This copy is on the server/);
   assert.match(text, /Projects live in \/home\/kuvend\/Desktop\/claude\./, "paths point at the server's home");
   assert.ok(sync.allowed("CLAUDE.md") && sync.allowed("AGENTS.md"));
 });

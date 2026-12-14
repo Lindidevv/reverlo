@@ -17,7 +17,7 @@ const { recentProjects } = await import("./store.js");
 const sh = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, stdio: "pipe" }).toString();
 
 test("repo addresses read as owner/name, anything else is refused", () => {
-  for (const ok of ["Lind-hack/kuvend", "https://github.com/Lind-hack/kuvend", "https://github.com/Lind-hack/kuvend.git", "git@github.com:Lind-hack/kuvend.git", "github.com/Lind-hack/kuvend/"]) assert.equal(github.parseRepo(ok), "Lind-hack/kuvend", ok);
+  for (const ok of ["Lindidevv/reverlo", "https://github.com/Lindidevv/reverlo", "https://github.com/Lindidevv/reverlo.git", "git@github.com:Lindidevv/reverlo.git", "github.com/Lindidevv/reverlo/"]) assert.equal(github.parseRepo(ok), "Lindidevv/reverlo", ok);
   for (const bad of ["", "kuvend", "a/b/c", "../etc", "owner/..", "https://gitlab.com/a/b", "-bad/x", "owner/na me", 42]) assert.equal(github.parseRepo(bad), null, String(bad));
 });
 

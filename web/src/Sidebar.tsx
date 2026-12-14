@@ -7,7 +7,7 @@ import { AgentLogo, ChatTile } from "./marks";
 const folder = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
 // Your terminal chats (Claude Code and Codex, from the CLI or their apps), newest first. Opening one
-// continues that exact chat in Kuvend, with its whole history.
+// continues that exact chat in Reverlo, with its whole history.
 export function useChats(enabled = true) {
   const [chats, setChats] = useState<Chat[] | null>(null);
   const load = useCallback(() => {
@@ -40,7 +40,7 @@ export function LedgerButton({ state, onClick, compact }: { state: AppState | nu
   return (
     <button type="button" onClick={onClick} aria-label="Chats" aria-keyshortcuts="Control+K Meta+K" className={cx("group glass-quiet flex min-h-10 shrink-0 items-center gap-2.5 rounded-full py-1 pl-2.5", compact ? "pr-3 max-sm:pr-2.5" : "pr-3.5", " transition-transform duration-150 active:scale-[0.97]")}>
       <Mark className="h-[18px] w-[18px]" />
-      {!compact && <span className="display text-[20px] leading-none max-sm:hidden">Kuvend</span>}
+      {!compact && <span className="display text-[20px] leading-none max-sm:hidden">Reverlo</span>}
       {!compact && <span aria-hidden className="h-4 w-px bg-white/12 max-sm:hidden" />}
       <span className="flex items-center gap-1.5 text-[13px] text-silk-2 group-hover:text-silk">
         <span className={cx(compact && "max-sm:hidden")}>Chats</span>
@@ -176,9 +176,9 @@ export function Ledger({ open, onClose, state, current, currentRunning, onOpen, 
         <div className="flex shrink-0 touch-none flex-col gap-3 px-4 pt-3 md:touch-auto md:pt-4" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <span className="mx-auto h-1 w-9 rounded-full bg-white/15 md:hidden" aria-hidden />
           <div className="flex items-center gap-2.5">
-            <button type="button" onClick={() => (onHome(), onClose())} className="flex min-w-0 items-center gap-2.5 rounded-[10px]" aria-label="Kuvend home">
+            <button type="button" onClick={() => (onHome(), onClose())} className="flex min-w-0 items-center gap-2.5 rounded-[10px]" aria-label="Reverlo home">
               <Mark />
-              <span className="display text-[24px] leading-none">Kuvend</span>
+              <span className="display text-[24px] leading-none">Reverlo</span>
             </button>
             <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-9 w-9 place-items-center rounded-full text-silk-2 transition-colors hover:bg-white/[0.07] hover:text-silk">
               <X className="h-4 w-4" />
@@ -197,7 +197,7 @@ export function Ledger({ open, onClose, state, current, currentRunning, onOpen, 
           <div role="radiogroup" aria-label="Show" className="flex gap-1">
             {(["all", "kuvend", "terminal"] as const).map((f) => (
               <button key={f} type="button" role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cx("min-h-7 rounded-full px-3 font-mono text-[10.5px] tracking-[0.14em] uppercase transition-colors", filter === f ? "bg-white/[0.12] text-silk" : "text-silk-3 hover:text-silk")}>
-                {f === "all" ? "All" : f === "kuvend" ? "Kuvend" : "Terminal"}
+                {f === "all" ? "All" : f === "kuvend" ? "Reverlo" : "Terminal"}
               </button>
             ))}
           </div>

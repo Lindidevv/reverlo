@@ -192,7 +192,7 @@ function background(s: Session, turn: Turn, l: Live, work: () => Promise<Result>
 
 // Brings a chat read from disk up to this moment. The turn in progress is saved only now and then, so it is
 // swapped for the live one.
-// A turn still marked running when nothing is: Kuvend was closed or restarted in the middle of it. (A copy of
+// A turn still marked running when nothing is: Reverlo was closed or restarted in the middle of it. (A copy of
 // a chat from another computer may well be running there, so that one is left alone.)
 export function settle(s: Session) {
   const now = live.get(s.id)?.turn;
@@ -203,7 +203,7 @@ export function settle(s: Session) {
     t.status = "stopped";
     t.endedAt ??= s.updatedAt;
     for (const x of t.crew?.steps ?? []) if (x.status === "running" || x.status === "waiting") x.status = "skipped";
-    for (const r of t.room?.rounds ?? []) for (const a of r.answers) if (a.status === "running") Object.assign(a, { status: "failed", error: "Kuvend restarted." });
+    for (const r of t.room?.rounds ?? []) for (const a of r.answers) if (a.status === "running") Object.assign(a, { status: "failed", error: "Reverlo restarted." });
   }
 }
 

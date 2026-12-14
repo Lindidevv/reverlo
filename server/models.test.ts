@@ -31,7 +31,7 @@ test("every model the Codex account can use is offered, not just the first few",
 });
 
 // 0 morning, 1 afternoon, 2 evening, 3 night. Times are local: the sun sets about 16:30 in December and
-// about 19:30 (20:30 on summer time) in June at Kuvend's latitude.
+// about 19:30 (20:30 on summer time) in June at Reverlo's latitude.
 test("the painting follows the real day, so a winter 17:30 is dusk and a summer one is still afternoon", () => {
   const winter = (h: number, m = 0) => hourOf(new Date(2026, 11, 10, h, m));
   const summer = (h: number, m = 0) => hourOf(new Date(2026, 5, 21, h, m));

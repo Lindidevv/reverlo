@@ -2,7 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { api, AGENT_NAME, type AgentId } from "./api";
 import { cx } from "./ui";
 
-// Type "/" in a composer: the agent's own skills and commands (from the computer Kuvend runs on).
+// Type "/" in a composer: the agent's own skills and commands (from the computer Reverlo runs on).
 // Picking one types "/name "; the CLI runs it itself, as in a terminal.
 
 export type Command = { name: string; description: string; kind: "skill" | "command" | "builtin" };

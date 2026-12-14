@@ -15,8 +15,8 @@ function showPreview(scene) {
   }
   const file = scene === "evening" ? "workspace" : scene;
   mobile.srcset = `shots/${file}-mobile.webp`;
-  preview.src = `shots/${file}.webp?v=2`;
-  preview.alt = `Kuvend workspace at ${scene}, with Solo, Crew and Council controls above a recent chat on the terrace.`;
+  preview.src = `shots/${file}.webp?v=5`;
+  preview.alt = `Reverlo workspace at ${scene}, with Solo, Crew and Council controls above a recent chat on the terrace.`;
 }
 
 hours.hidden = false;

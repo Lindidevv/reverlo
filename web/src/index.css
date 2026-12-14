@@ -3,7 +3,7 @@
 @import "@fontsource/instrument-serif/latin-400.css";
 @import "tailwindcss";
 
-/* Kuvend, v3: dusk. One calm room at blue hour: deep ink surfaces lit from the horizon, frosted glass
+/* Reverlo, v3: dusk. One calm room at blue hour: deep ink surfaces lit from the horizon, frosted glass
    for everything that floats (the composer, the sidebar, sheets), a serif for the few words that are
    spoken to you, and Geist for the work itself. Each agent keeps its colour; amber stays the only
    accent. Token names carry over from v1/v2 so every component reads the same. */
@@ -96,7 +96,7 @@
     color: var(--color-silk-3);
   }
 
-  /* The serif, for the few sentences Kuvend says to you. */
+  /* The serif, for the few sentences Reverlo says to you. */
   .display {
     font-family: var(--font-display);
     font-weight: 400;

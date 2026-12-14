@@ -1,5 +1,5 @@
 {
-  "name": "kuvend",
+  "name": "reverlo",
   "version": "0.3.1",
   "description": "A local workspace for your coding agents: chat with Claude Code and Codex in your real project, undo any turn, run your app, and get a second opinion before you ship.",
   "keywords": [
@@ -11,22 +11,22 @@
     "workspace",
     "vibe-coding"
   ],
-  "homepage": "https://kuvend.pages.dev",
+  "homepage": "https://reverlo.pages.dev",
   "bugs": {
-    "url": "https://github.com/Lind-hack/kuvend/issues"
+    "url": "https://github.com/Lindidevv/reverlo/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lind-hack/kuvend.git"
+    "url": "git+https://github.com/Lindidevv/reverlo.git"
   },
   "license": "MIT",
   "author": "Lind Sylqa",
   "type": "module",
   "bin": {
-    "kuvend": "bin/kuvend.mjs"
+    "reverlo": "bin/reverlo.mjs"
   },
   "files": [
-    "bin/kuvend.mjs",
+    "bin/reverlo.mjs",
     "dist"
   ],
   "engines": {
@@ -35,7 +35,7 @@
   "scripts": {
     "dev": "node bin/dev.mjs",
     "build": "vite build && tsc -p tsconfig.server.json",
-    "start": "node bin/kuvend.mjs",
+    "start": "node bin/reverlo.mjs",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "tsx --test --test-concurrency=1 server/core.test.ts server/agents.test.ts server/sync.test.ts server/chats.test.ts server/mirror.test.ts server/github.test.ts server/models.test.ts server/team.test.ts",
     "prepublishOnly": "npm run build && npm test",

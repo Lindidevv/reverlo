@@ -5,7 +5,7 @@ import { claudeSlash } from "./agents.js";
 import type { AgentId } from "./store.js";
 
 // What the / menu offers for each agent: the skills and custom commands that agent's CLI reads on the
-// computer Kuvend runs on (after a sync, the same as the laptop's), plus the built-ins that work in a
+// computer Reverlo runs on (after a sync, the same as the laptop's), plus the built-ins that work in a
 // headless run. Picking one just types "/name": the CLI runs it itself, exactly as in a terminal.
 
 export type Command = { name: string; description: string; kind: "skill" | "command" | "builtin" };

@@ -60,7 +60,7 @@ export function readPlan(text: string, workers: number, round: number): Task[] |
   return out;
 }
 
-// The lead's plans are for Kuvend, not for the reader: the page draws them as a board, so the JSON goes.
+// The lead's plans are for Reverlo, not for the reader: the page draws them as a board, so the JSON goes.
 function dropPlan(items: Item[], from: number) {
   for (let i = items.length - 1; i >= from; i--) {
     const it = items[i];

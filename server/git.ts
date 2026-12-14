@@ -10,7 +10,7 @@ import type { FileChange } from "./store.js";
 // Checkpoints use a private index and refs under refs/kuvend/, so your staging area, branches and
 // history are never touched.
 
-const IDENTITY = { GIT_AUTHOR_NAME: "Kuvend", GIT_AUTHOR_EMAIL: "kuvend@localhost", GIT_COMMITTER_NAME: "Kuvend", GIT_COMMITTER_EMAIL: "kuvend@localhost" };
+const IDENTITY = { GIT_AUTHOR_NAME: "Reverlo", GIT_AUTHOR_EMAIL: "kuvend@localhost", GIT_COMMITTER_NAME: "Reverlo", GIT_COMMITTER_EMAIL: "kuvend@localhost" };
 
 export async function git(cwd: string, args: string[], env: Record<string, string> = {}) {
   return run("git", args, { cwd, env: { ...process.env, ...env, GIT_TERMINAL_PROMPT: "0" }, timeoutMs: 120_000 });
@@ -56,7 +56,7 @@ export async function init(cwd: string) {
 // forgot to ignore them, so a snapshot stays fast and undo never deletes them.
 const HEAVY = ["node_modules", ".next", ".nuxt", ".svelte-kit", ".venv", "venv", "__pycache__", ".turbo", ".cache", "target"];
 
-// A starting .gitignore for a folder that gets git through Kuvend.
+// A starting .gitignore for a folder that gets git through Reverlo.
 export const DEFAULT_GITIGNORE = ["node_modules/", ".env", ".env.*", "!.env.example", "dist/", "build/", ".next/", ".venv/", "__pycache__/", ".DS_Store", ""].join("\n");
 
 // Git's own message, without the pages of warnings it can print first.
@@ -170,7 +170,7 @@ export async function mergeBack(project: string, copy: string, name: string, mes
   }
   const dirty = await git(project, ["status", "--porcelain"]);
   if (dirty.out.trim()) return { ok: false, why: "Your project folder has unsaved changes. Save or undo them first, then bring the copy back." };
-  const m = await git(project, ["merge", "--no-ff", "-m", `Merge ${name} (Kuvend)`, name], IDENTITY);
+  const m = await git(project, ["merge", "--no-ff", "-m", `Merge ${name} (Reverlo)`, name], IDENTITY);
   if (!m.ok) {
     await git(project, ["merge", "--abort"]);
     return { ok: false, why: "The copy and your project changed the same lines, so nothing was merged. Ask the agent to rebase the copy onto your branch, or merge it yourself." };
@@ -203,7 +203,7 @@ export async function stagedFiles(cwd: string) {
 export async function commit(cwd: string, message: string) {
   const c = await git(cwd, ["commit", "-m", message]);
   if (!c.ok) {
-    // No identity configured is the usual first-time failure: commit as Kuvend rather than fail.
+    // No identity configured is the usual first-time failure: commit as Reverlo rather than fail.
     if (/user\.email|identity/i.test(c.err)) {
       const again = await git(cwd, ["commit", "-m", message], IDENTITY);
       if (again.ok) return;

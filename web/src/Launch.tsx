@@ -530,7 +530,7 @@ export function Settings({ state, onClose }: { state: AppState | null; onClose: 
           ))}
         </section>
         <GithubSetup machine={state?.machine} />
-        <p className="text-[13px] leading-relaxed text-silk-3">Kuvend runs the agents you already have, signed in as you, with your skills, MCP servers and hooks. It never sees your logins.</p>
+        <p className="text-[13px] leading-relaxed text-silk-3">Reverlo runs the agents you already have, signed in as you, with your skills, MCP servers and hooks. It never sees your logins.</p>
         {!onPhone && <Autostart />}
         <CouncilLink />
       </div>
@@ -614,7 +614,7 @@ export function CouncilLink() {
   );
 }
 
-// Start with the computer: Kuvend runs quietly in the background from login, so your phone and your server
+// Start with the computer: Reverlo runs quietly in the background from login, so your phone and your server
 // always find it.
 function Autostart() {
   const [on, setOn] = useState<boolean | null>(null);
@@ -640,7 +640,7 @@ function Autostart() {
         />
         <span>
           <span className="block text-[15px] font-medium">Start with this computer</span>
-          <span className="block text-[13px] text-silk-3">Kuvend starts quietly in the background when you log in, so your phone and your server can always reach it.</span>
+          <span className="block text-[13px] text-silk-3">Reverlo starts quietly in the background when you log in, so your phone and your server can always reach it.</span>
         </span>
       </label>
       {error && <p className="text-[13px] text-clip">{error}</p>}

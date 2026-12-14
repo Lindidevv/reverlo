@@ -6,7 +6,7 @@ import { Button } from "./ui";
 type Login = { state: "idle" | "done" } | { state: "waiting"; code: string; url: string } | { state: "failed"; error: string };
 
 // GitHub shows a page where you type a one-time code; this gets the code, waits, and says when it's done.
-// The login stays with the GitHub CLI on the computer Kuvend runs on. Nothing secret passes through here.
+// The login stays with the GitHub CLI on the computer Reverlo runs on. Nothing secret passes through here.
 export function GithubSignIn({ machine, onDone }: { machine?: string; onDone: () => void }) {
   const [login, setLogin] = useState<Login>({ state: "idle" });
   const [busy, setBusy] = useState(false);

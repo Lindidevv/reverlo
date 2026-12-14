@@ -1,7 +1,7 @@
 import { AGENTS, AGENT_SHORT, type AgentId } from "./api";
 import { holdUntil, hourOf } from "./clock";
 
-// The wall: a painted rooftop terrace above an old town, the room Kuvend lives in. The four paintings
+// The wall: a painted rooftop terrace above an old town, the room Reverlo lives in. The four paintings
 // (morning, afternoon, evening, night) are drawn by one WebGL shader that keeps them alive: the camera
 // breathes, clouds billow, cloud shadows cross the valley, plants sway, windows and stars flicker. The
 // three agents are the three lanterns on the wall; the working one burns brighter and a hand-over sends a
@@ -294,7 +294,7 @@ export function mountScene(root: HTMLElement) {
       gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "link");
     } catch (err) {
-      console.warn("Kuvend: the painting stays still (WebGL)", err);
+      console.warn("Reverlo: the painting stays still (WebGL)", err);
       return api;
     }
     api.gl = true;

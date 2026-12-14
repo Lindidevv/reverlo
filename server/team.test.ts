@@ -186,7 +186,7 @@ test("a council argues until it agrees, then the chair writes the decision", asy
   const [first, second] = c.filter((x) => x.model === "gpt");
   assert.doesNotMatch(first.input, /Postgres/, "the first answers are independent");
   assert.match(second.input, /Postgres/, "then each reads the others");
-  // OpenCode works in $PWD, so one left over from the shell that started Kuvend would send it to another folder.
+  // OpenCode works in $PWD, so one left over from the shell that started Reverlo would send it to another folder.
   for (const x of c) assert.equal(fs.realpathSync(x.pwd), fs.realpathSync(x.cwd), x.agent);
   assert.ok(first.args.includes("read-only"), "a council changes nothing");
   assert.doesNotMatch(c.find((x) => x.model === "chair")!.input, /codex|opencode/i, "the chair doesn't know who said what");

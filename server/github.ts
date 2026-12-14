@@ -6,7 +6,7 @@ import { killTree, run, start } from "./proc.js";
 import { recentProjects, rememberProject } from "./store.js";
 
 // Work in a GitHub repo instead of a folder: list your repos through the GitHub CLI (its own login, never
-// Kuvend's), and open one by reusing a clone this computer already has or cloning it once.
+// Reverlo's), and open one by reusing a clone this computer already has or cloning it once.
 
 export type Repo = { slug: string; description: string; private: boolean; fork: boolean; archived: boolean; language: string | null; pushedAt: string; local: string | null };
 
@@ -44,7 +44,7 @@ async function localClones(): Promise<Map<string, string>> {
   const root = reposRoot();
   const candidates: [string, string | null][] = recentProjects().map((d) => [d, null]);
   try {
-    // Kuvend's own clones live at <root>/<owner>/<name>, so the folder names the repo.
+    // Reverlo's own clones live at <root>/<owner>/<name>, so the folder names the repo.
     for (const owner of fs.readdirSync(root)) for (const name of fs.readdirSync(path.join(root, owner))) candidates.push([path.join(root, owner, name), parseRepo(`${owner}/${name}`)]);
   } catch {
     /* nothing cloned yet */
@@ -111,7 +111,7 @@ export async function listRepos(fresh = false) {
 }
 
 // Signing in happens on github.com: gh gives a one-time code, you type it there, and gh keeps the login.
-// Kuvend only passes the code to your screen, so it never sees a password or a token.
+// Reverlo only passes the code to your screen, so it never sees a password or a token.
 export type Login = { state: "idle" | "done" } | { state: "waiting"; code: string; url: string } | { state: "failed"; error: string };
 let signIn: Login = { state: "idle" };
 let starting: Promise<Login> | null = null;

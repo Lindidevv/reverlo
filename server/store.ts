@@ -3,9 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// Everything Kuvend keeps lives in ~/.kuvend (KUVEND_HOME in tests): sessions, recent projects, the
+// Everything Reverlo keeps lives in ~/.kuvend (KUVEND_HOME in tests): sessions, recent projects, the
 // access token and the safe copies (git worktrees). Your project folders only ever get what the
-// agents write, plus Kuvend's checkpoint refs under refs/kuvend/ in their git.
+// agents write, plus Reverlo's checkpoint refs under refs/kuvend/ in their git.
 
 export const home = () => process.env.KUVEND_HOME ?? path.join(os.homedir(), ".kuvend");
 const sessionsDir = () => path.join(home(), "sessions");
@@ -103,7 +103,7 @@ export type Session = {
   createdAt: string;
   updatedAt: string;
   origin?: { agent: AgentId; id: string; imported: number }; // a terminal chat this session continues; its first `imported` turns came from there
-  handoff?: { from: string; at: string; project: string }; // handed over from another computer's Kuvend
+  handoff?: { from: string; at: string; project: string }; // handed over from another computer's Reverlo
   sentTo?: { peer: string; name: string; remoteId: string; url: string; at: string }; // handed over to another computer: continue it there
   brief?: string; // the conversation so far in plain text, for an agent that can't resume the original chat
   mirrorOf?: { name: string; at: string; takenAt?: string }; // a copy kept for another computer (your laptop); taken over when it's off
@@ -191,7 +191,7 @@ export function rememberProject(dir: string) {
   writeAtomic(projectsFile(), JSON.stringify([dir, ...recentProjects().filter((p) => p !== dir)].slice(0, 20)));
 }
 
-// Other computers running Kuvend that this one can hand sessions to (a server that stays on).
+// Other computers running Reverlo that this one can hand sessions to (a server that stays on).
 // role "server": a machine this one copies its chats to. role "laptop": the machine that copies to this one
 // (a server reaches its laptop through it, to show the laptop's live chats in one app).
 export type Peer = { id: string; name: string; url: string; token: string; addedAt: string; role?: "server" | "laptop"; linked?: boolean | string }; // linked: the address this laptop gave the server
@@ -222,7 +222,7 @@ export function readRunning(): { port: number; pid: number } | null {
 }
 
 // One random token per install: the browser tab must present it on every request, so no other site or
-// program on this machine can drive your agents through Kuvend's port.
+// program on this machine can drive your agents through Reverlo's port.
 export function accessToken(): string {
   const file = path.join(home(), "token");
   try {

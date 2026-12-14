@@ -29,7 +29,7 @@ const servers = () => readPeers().filter((p) => (p.role ?? "server") === "server
 export async function pushConfig(peer: Peer): Promise<PushStatus> {
   try {
     const remote = await peerCall<{ home: string }>(peer, "/api/sync");
-    if (!remote?.home) throw new Error("That Kuvend is too old to receive your setup. Update it there.");
+    if (!remote?.home) throw new Error("That Reverlo is too old to receive your setup. Update it there.");
     const b = collect(os.homedir(), remote.home);
     let list = await manifest(b);
     const { need } = await peerCall<{ need: string[] }>(peer, "/api/sync/plan", { body: { manifest: list } });

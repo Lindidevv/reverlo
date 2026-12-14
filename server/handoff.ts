@@ -6,13 +6,13 @@ import * as git from "./git.js";
 import { isRunning } from "./sessions.js";
 import { home, newId, readPeers, readSession, rememberProject, saveSession, writePeers, type AgentId, type Mode, type Peer, type Session, type Turn } from "./store.js";
 
-// Handing a session to another computer that runs Kuvend: a server that stays on, so the chat keeps going
+// Handing a session to another computer that runs Reverlo: a server that stays on, so the chat keeps going
 // when your laptop is off. What travels:
-//   - the conversation: Kuvend's turns, and the agent's own chat file, so the agent there resumes the very
+//   - the conversation: Reverlo's turns, and the agent's own chat file, so the agent there resumes the very
 //     same chat with its whole context (or, if its CLI can't read that file, gets a briefing of it);
 //   - the code: every file as it is right now, uncommitted work included (.gitignored files such as .env
 //     and node_modules stay home), as a one-commit git bundle.
-// The receiving Kuvend puts the code in a folder of its own (or, for a project it already has, in a safe
+// The receiving Reverlo puts the code in a folder of its own (or, for a project it already has, in a safe
 // copy on its own branch), so nothing on either side is overwritten. Bringing it back is the same trip.
 
 export type Package = {
@@ -83,7 +83,7 @@ function check(p: any): Package {
     (p.agentId === null || /^[0-9a-f-]{36}$/i.test(p.agentId)) &&
     (p.agentFile === null || (typeof p.agentFile?.text === "string" && /^[\w.-]+\.jsonl$/.test(p.agentFile.name))) &&
     (p.bundle === null || (/^refs\/kuvend\/handoff\/s[a-z0-9]+\/\d+$/.test(p.bundle?.ref) && /^[0-9a-f]{40}$/.test(p.bundle.sha) && typeof p.bundle.data === "string"));
-  if (!ok) throw new Error("That isn't a Kuvend handoff.");
+  if (!ok) throw new Error("That isn't a Reverlo handoff.");
   return p as Package;
 }
 
@@ -190,7 +190,7 @@ export function normalUrl(u: string) {
   try {
     url = new URL(/^https?:\/\//.test(u.trim()) ? u.trim() : `http://${u.trim()}`);
   } catch {
-    throw new Error("That address doesn't look right. It's the link Kuvend shows on the other computer, like http://my-server.tail1234.ts.net:4777/");
+    throw new Error("That address doesn't look right. It's the link Reverlo shows on the other computer, like http://my-server.tail1234.ts.net:4777/");
   }
   return `${url.protocol}//${url.host}/`;
 }
@@ -205,7 +205,7 @@ export async function peerCall<T>(peer: Pick<Peer, "url" | "token">, p: string, 
       signal: AbortSignal.timeout(10 * 60_000),
     });
   } catch {
-    throw new Error("The other computer didn't answer. Check that Kuvend is running there and that both are on Tailscale.");
+    throw new Error("The other computer didn't answer. Check that Reverlo is running there and that both are on Tailscale.");
   }
   const j = (await res.json().catch(() => ({}))) as any;
   if (!res.ok) throw new Error(j?.error ?? `The other computer said ${res.status}`);
@@ -218,7 +218,7 @@ export async function addPeer(urlIn: string, code: string, role: "server" | "lap
   try {
     res = await fetch(new URL("api/remote/pair", url), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, name: os.hostname() }), signal: AbortSignal.timeout(20_000) });
   } catch {
-    throw new Error("Couldn't reach that address. Check that Kuvend runs there with remote access on, and that this computer is on the same Tailscale.");
+    throw new Error("Couldn't reach that address. Check that Reverlo runs there with remote access on, and that this computer is on the same Tailscale.");
   }
   const j = (await res.json().catch(() => ({}))) as any;
   if (!res.ok || typeof j?.token !== "string") throw new Error(j?.error ?? "Pairing failed");

@@ -1,5 +1,7 @@
 # Kuvend
 
+[Kuvend website](https://kuvend.pages.dev/) · [Installation guide](https://kuvend.pages.dev/#start)
+
 A workspace for the coding agents you already have. Chat with **Claude Code** and **Codex** in your real project folder, see exactly which files each message changed, take any change back, run your app and hand its errors to the agent, have the other agent check the work, and save without leaking a key.
 
 It runs on your computer and opens in your browser. No account, no cloud: Kuvend drives the `claude` and `codex` you've installed and signed in to, so it never sees your logins.

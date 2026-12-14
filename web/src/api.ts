@@ -1,4 +1,4 @@
-// The browser side of Kuvend's local API. The token arrives once in the URL fragment (#token=…), is kept
+// The browser side of Reverlo's local API. The token arrives once in the URL fragment (#token=…), is kept
 // in this browser, and goes on every request; it never appears in server logs or referrers.
 
 export type AgentId = "claude" | "codex";
@@ -66,7 +66,7 @@ export type SessionSummary = { id: string; title: string; project: string; agent
 export type AppState = { agents: Record<AgentId, { installed: boolean; version?: string }>; projects: Project[]; sessions: SessionSummary[]; machine: string };
 // A Claude Code or Codex chat from the terminal (or their apps) on this computer.
 export type Chat = { agent: AgentId; id: string; cwd: string; title: string; last: string; updatedAt: string; size: number; here: boolean; session: string | null };
-// Another computer running Kuvend, usually a server that stays on.
+// Another computer running Reverlo, usually a server that stays on.
 export type Peer = { id: string; name: string; url: string; addedAt: string; role: "server" | "laptop" };
 
 // While a chat on another computer is open (the laptop's, seen from the server's app), its calls go
@@ -79,7 +79,7 @@ export type Warning = { level: "stop" | "check"; title: string; detail: string; 
 
 const KEY = "kuvend.token";
 
-// Opened on a phone (over Tailscale or a tunnel) rather than on the computer Kuvend runs on.
+// Opened on a phone (over Tailscale or a tunnel) rather than on the computer Reverlo runs on.
 export const onPhone = !["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 
 // Opened from the home screen as an app. On an iPhone it keeps storage apart from Safari, so it pairs
@@ -117,7 +117,7 @@ export async function pairPhone(code: string): Promise<void> {
   const ua = navigator.userAgent;
   const name = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android phone" : "Phone";
   const res = await fetch("/api/remote/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, name }) }).catch(() => null);
-  if (!res) throw new ApiError(0, "Can't reach your computer. Is Kuvend still running there, with phone access on?");
+  if (!res) throw new ApiError(0, "Can't reach your computer. Is Reverlo still running there, with phone access on?");
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !/^[a-f0-9]{48}$/.test(data?.token ?? "")) throw new ApiError(res.status, data?.error ?? "Pairing didn't work. Show a new code on your computer.");
   token = data.token;
@@ -147,7 +147,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     headers: { "x-kuvend-token": token, ...(init.body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   }).catch(() => null);
-  if (!res) throw new ApiError(0, "Kuvend isn't running. Start it again from your terminal.");
+  if (!res) throw new ApiError(0, "Reverlo isn't running. Start it again from your terminal.");
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `Something went wrong (${res.status})`);
   return data as T;

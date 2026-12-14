@@ -30,12 +30,12 @@ function poster([title, bg, ink, art], index) {
   const shot = art.endsWith(".webp");
   const lines = title === "Review" || title === "Local" || title === "Run";
   return `<div class="print" style="background:${bg};color:${ink}">
-    ${shot ? `<img src="shots/${art}?v=2" alt="">` : ""}
+    ${shot ? `<img src="shots/${art}?v=5" alt="">` : ""}
     <svg viewBox="0 0 240 300" fill="currentColor">
       <text x="12" y="29" font-size="21" letter-spacing="-1">${title}</text>
       <text x="228" y="28" text-anchor="end" font-size="15">K/</text>
       <g ${lines ? 'fill="none" stroke="currentColor" stroke-width="2.5"' : ""}>${shot ? "" : art}</g>
-      <text x="12" y="288" font-size="12">Kuvend</text>
+      <text x="12" y="288" font-size="12">Reverlo</text>
       <text x="228" y="288" text-anchor="end" font-size="12">${String(index+1).padStart(2,"0")}</text>
     </svg></div>`;
 }

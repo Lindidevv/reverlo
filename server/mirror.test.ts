@@ -133,11 +133,11 @@ test("the server's app reaches the laptop's live chats through the server, and o
 test("start with Windows: one small launcher in the Startup folder, and off removes it", () => {
   const dir = tmp("kv-startup-");
   env({ KUVEND_STARTUP_DIR: dir });
-  const where = autostart.setAutostart(true, { bin: "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\kuvend\\bin\\kuvend.mjs", platform: "win32" });
+  const where = autostart.setAutostart(true, { bin: "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\reverlo\\bin\\reverlo.mjs", platform: "win32" });
   assert.ok(fs.existsSync(where));
-  assert.match(fs.readFileSync(where, "utf8"), /kuvend\.mjs"" --no-open/);
+  assert.match(fs.readFileSync(where, "utf8"), /reverlo\.mjs"" --no-open/);
   assert.equal(autostart.autostartOn({ platform: "win32" }), true);
   autostart.setAutostart(false, { platform: "win32" });
   assert.equal(fs.existsSync(where), false);
-  assert.throws(() => autostart.setAutostart(true, { bin: "C:\\Users\\me\\AppData\\Local\\npm-cache\\_npx\\abc\\node_modules\\kuvend\\bin\\kuvend.mjs", platform: "win32" }), /npm i -g kuvend/);
+  assert.throws(() => autostart.setAutostart(true, { bin: "C:\\Users\\me\\AppData\\Local\\npm-cache\\_npx\\abc\\node_modules\\reverlo\\bin\\reverlo.mjs", platform: "win32" }), /npm i -g https:.*reverlo\.tgz/);
 });

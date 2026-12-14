@@ -6,7 +6,7 @@ import { AgentDot, ago, cx, Led, Mark } from "./ui";
 const folder = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
 // Your terminal chats (Claude Code and Codex, from the CLI or their apps), newest first. Opening one
-// continues that exact chat in Kuvend, with its whole history.
+// continues that exact chat in Reverlo, with its whole history.
 export function useChats(enabled = true) {
   const [chats, setChats] = useState<Chat[] | null>(null);
   const load = useCallback(() => {
@@ -50,11 +50,11 @@ export function Sidebar({ state, current, currentRunning, onOpen, onHome, onShee
   }
 
   return (
-    <nav aria-label="Kuvend" className="flex h-full min-h-0 flex-col">
+    <nav aria-label="Reverlo" className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
-        <button type="button" onClick={onHome} className="flex min-w-0 items-center gap-2.5 rounded-[10px]" aria-label="Kuvend home">
+        <button type="button" onClick={onHome} className="flex min-w-0 items-center gap-2.5 rounded-[10px]" aria-label="Reverlo home">
           <Mark />
-          <span className="display text-[23px] leading-none">Kuvend</span>
+          <span className="display text-[23px] leading-none">Reverlo</span>
         </button>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-9 w-9 place-items-center rounded-full text-silk-2 hover:bg-white/[0.07]">

@@ -3,7 +3,7 @@ import { readSession, readSettings, saveSession, saveSettings, type Council, typ
 
 // The council: an optional link to Agentic OS. A take can be put before that account's Roast room
 // (several AIs debate, a judge rules); the verdict comes back here and can become the next message.
-// Kuvend only ever talks to the dashboard address you saved, with the link code you saved.
+// Reverlo only ever talks to the dashboard address you saved, with the link code you saved.
 
 export class CouncilError extends Error {}
 
@@ -22,7 +22,7 @@ export function normalizeUrl(raw: string): string {
 
 async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const c = readSettings().council;
-  if (!c) throw new CouncilError("Link Kuvend to your Agentic OS dashboard first");
+  if (!c) throw new CouncilError("Link Reverlo to your Agentic OS dashboard first");
   const res = await fetch(`${c.url}${path}`, {
     method: init.method ?? (init.body ? "POST" : "GET"),
     headers: { Authorization: `Bearer ${c.code}`, "Content-Type": "application/json" },
@@ -33,7 +33,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
     throw new CouncilError(`Couldn't reach the dashboard (${e instanceof Error ? e.message : e})`);
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (res.status === 401) throw new CouncilError("The dashboard didn't accept the link code. Make a new one in its Settings, under Kuvend.");
+  if (res.status === 401) throw new CouncilError("The dashboard didn't accept the link code. Make a new one in its Settings, under Reverlo.");
   if (!res.ok) throw new CouncilError(data?.error ?? `The dashboard answered ${res.status}`);
   return data;
 }
@@ -41,7 +41,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
 // Save the link and prove it works: a code that opens nothing fails here, not on the first debate.
 export async function link(url: string, code: string) {
   const origin = normalizeUrl(url);
-  if (!/^kvd_(owner|u_[0-9a-f]{16})_[\w-]{20,}$/.test(code.trim())) throw new CouncilError("That isn't a Kuvend link code (it starts with kvd_)");
+  if (!/^kvd_(owner|u_[0-9a-f]{16})_[\w-]{20,}$/.test(code.trim())) throw new CouncilError("That isn't a Reverlo link code (it starts with kvd_)");
   const previous = readSettings().council;
   saveSettings({ council: { url: origin, code: code.trim() } });
   try {

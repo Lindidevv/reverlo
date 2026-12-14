@@ -70,7 +70,7 @@ function PairByCode({ note }: { note?: string }) {
       <Mark className="h-8 w-8" />
       <h1 className="display text-[44px]">Pair this phone.</h1>
       <p className="text-[15px] leading-relaxed text-silk-2">
-        On your computer, open Kuvend and choose <span className="text-silk">Phone</span>. Type the short code shown under the QR. You do this once{standalone ? " for this home-screen app" : ""}.
+        On your computer, open Reverlo and choose <span className="text-silk">Phone</span>. Type the short code shown under the QR. You do this once{standalone ? " for this home-screen app" : ""}.
       </p>
       <form
         className="glass mt-2 flex items-center gap-2 rounded-[20px] p-2"
@@ -123,9 +123,9 @@ function OpenFromTerminal() {
   return (
     <Center>
       <Mark className="h-8 w-8" />
-      <h1 className="display text-[44px]">Open Kuvend from your terminal.</h1>
+      <h1 className="display text-[44px]">Open Reverlo from your terminal.</h1>
       <p className="text-[15px] leading-relaxed text-silk-2">
-        Run <code className="rounded-[6px] bg-white/[0.07] px-1.5 py-0.5 font-mono text-[13px] text-silk">npx kuvend</code> and use the link it opens. The link carries a key that keeps other websites away from your agents.
+        Run <code className="rounded-[6px] bg-white/[0.07] px-1.5 py-0.5 font-mono text-[13px] text-silk">npx https://reverlo.pages.dev/reverlo.tgz</code> and use the link it opens. The link carries a key that keeps other websites away from your agents.
       </p>
     </Center>
   );
@@ -178,7 +178,7 @@ function Main() {
     return (
       <Center>
         <Mark className="h-8 w-8" />
-        <h1 className="display text-[44px]">Can't reach Kuvend.</h1>
+        <h1 className="display text-[44px]">Can't reach Reverlo.</h1>
         <p className="text-[15px] leading-relaxed text-silk-2">{error}</p>
         <Button className="self-start" onClick={refresh}>
           Try again

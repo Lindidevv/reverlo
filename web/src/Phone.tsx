@@ -124,7 +124,7 @@ export function PhonePanel({ session, onClose }: { session?: string; onClose: ()
           <Button tone="primary" className="w-full" disabled={!!busy} onClick={() => void start("auto")} icon={busy === "start" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : undefined}>
             {busy === "start" ? "Connecting…" : "Turn on phone access"}
           </Button>
-          <p className="text-[12.5px] leading-relaxed text-silk-3">With Tailscale on this computer and your phone, the connection is private between your own devices. Without it, Kuvend opens a Cloudflare tunnel: an HTTPS link only a paired phone can use.</p>
+          <p className="text-[12.5px] leading-relaxed text-silk-3">With Tailscale on this computer and your phone, the connection is private between your own devices. Without it, Reverlo opens a Cloudflare tunnel: an HTTPS link only a paired phone can use.</p>
           <button type="button" className="self-start text-[12.5px] text-silk-2 underline decoration-white/20 underline-offset-4 hover:text-silk" disabled={!!busy} onClick={() => void start("tunnel")}>
             Use the Cloudflare tunnel even if Tailscale is on
           </button>
@@ -162,7 +162,7 @@ export function PhonePanel({ session, onClose }: { session?: string; onClose: ()
               </ul>
             </div>
           )}
-          <p className="text-[12.5px] leading-relaxed text-silk-3">Phone access stays on, also after Kuvend restarts, until you turn it off. Keep this computer on and plugged in; Kuvend stops it from sleeping, but closing a laptop lid may still put it to sleep. For chats that go on with the laptop off, connect a server.</p>
+          <p className="text-[12.5px] leading-relaxed text-silk-3">Phone access stays on, also after Reverlo restarts, until you turn it off. Keep this computer on and plugged in; Reverlo stops it from sleeping, but closing a laptop lid may still put it to sleep. For chats that go on with the laptop off, connect a server.</p>
           <Button tone="quiet" size="sm" className="-ml-3 self-start" disabled={!!busy} onClick={() => void stop()}>
             {busy === "stop" ? "Turning off…" : "Turn off phone access"}
           </Button>
@@ -215,7 +215,7 @@ function PeerCard({ peer, onRemoved, onError }: { peer: Peer; onRemoved: () => v
         </span>
         {state === null ? <LoaderCircle className="h-3.5 w-3.5 animate-spin text-silk-3" aria-label="Checking" /> : <Led color={state === "down" ? "var(--color-clip)" : "var(--color-go)"} label={state === "down" ? "Not reachable" : "Online"} />}
       </div>
-      {state === "down" && <p className="text-[12.5px] text-silk-3">Not reachable right now. Is Kuvend running there, and is this computer on Tailscale?</p>}
+      {state === "down" && <p className="text-[12.5px] text-silk-3">Not reachable right now. Is Reverlo running there, and is this computer on Tailscale?</p>}
       {state && state !== "down" && state.sessions.length > 0 && (
         <ul className="flex flex-col">
           {state.sessions.slice(0, 5).map((s) => (
@@ -276,7 +276,7 @@ export function ServerPanel({ onClose }: { onClose: () => void; onOpen?: (id: st
   const field = "min-h-11 min-w-0 rounded-[12px] bg-black/25 px-3 text-[14px] outline-none shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] placeholder:text-silk-3 focus:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]";
   return (
     <Sheet title="Your server" icon={<Server className="h-[18px] w-[18px]" />} onClose={onClose} wide>
-      <p className="text-[14px] leading-relaxed text-silk-2">Keep chats going with this computer off. Run Kuvend on a machine that stays on (a VPS, a spare PC), then send any chat there: its history, its context and your code, uncommitted work included. Bring it back whenever you like.</p>
+      <p className="text-[14px] leading-relaxed text-silk-2">Keep chats going with this computer off. Run Reverlo on a machine that stays on (a VPS, a spare PC), then send any chat there: its history, its context and your code, uncommitted work included. Bring it back whenever you like.</p>
       {peers && peers.length > 0 && (
         <ul className="mt-5 flex flex-col gap-3">
           {peers.map((p) => (
@@ -294,10 +294,10 @@ export function ServerPanel({ onClose }: { onClose: () => void; onOpen?: (id: st
         <h3 className="text-[15px] font-medium">{peers?.length ? "Connect another" : "Connect your server"}</h3>
         <ol className="list-decimal space-y-1 pl-5 text-[13px] leading-relaxed text-silk-3">
           <li>
-            On the server: <code className="font-mono text-silk-2">npx kuvend serve</code> (Tailscale on, same account)
+            On the server: <code className="font-mono text-silk-2">npx https://reverlo.pages.dev/reverlo.tgz serve</code> (Tailscale on, same account)
           </li>
           <li>
-            Then there: <code className="font-mono text-silk-2">npx kuvend code</code>, and type its address and code here
+            Then there: <code className="font-mono text-silk-2">npx https://reverlo.pages.dev/reverlo.tgz code</code>, and type its address and code here
           </li>
         </ol>
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">

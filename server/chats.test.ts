@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-// Terminal chats, short pairing codes, two devices at once, and handing a session to another Kuvend.
+// Terminal chats, short pairing codes, two devices at once, and handing a session to another Reverlo.
 
 const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 process.env.KUVEND_HOME = tmp("kuvend-home-");
@@ -88,7 +88,7 @@ function codexChat(cwd: string, id: string, source = "cli") {
   );
 }
 
-test("every terminal chat on this computer is listed, newest first; Kuvend's own background runs are not", async () => {
+test("every terminal chat on this computer is listed, newest first; Reverlo's own background runs are not", async () => {
   const dir = project();
   claudeChat(dir, "11111111-aaaa-4bbb-8ccc-000000000001");
   claudeChat(dir, "11111111-aaaa-4bbb-8ccc-000000000002", "sdk-cli");
@@ -98,7 +98,7 @@ test("every terminal chat on this computer is listed, newest first; Kuvend's own
   const ids = list.map((c) => c.id);
   assert.ok(ids.includes("11111111-aaaa-4bbb-8ccc-000000000001"));
   assert.ok(ids.includes("019f0000-0000-7000-8000-000000000003"));
-  assert.ok(!ids.includes("11111111-aaaa-4bbb-8ccc-000000000002"), "claude -p runs are Kuvend's or a script's, not a chat");
+  assert.ok(!ids.includes("11111111-aaaa-4bbb-8ccc-000000000002"), "claude -p runs are Reverlo's or a script's, not a chat");
   assert.ok(!ids.includes("019f0000-0000-7000-8000-000000000004"), "codex exec runs too");
   const c = list.find((x) => x.agent === "claude")!;
   assert.equal(c.title, "Login page");
@@ -157,7 +157,7 @@ test("a home-screen app pairs by typing a short code; the code is forgiving abou
   assert.throws(() => remote.pair(short, "again"), /expired|doesn't match/, "a code pairs one device");
 });
 
-test("handing a session to another Kuvend: the chat, its history and the code (uncommitted work too) arrive, and come back", async () => {
+test("handing a session to another Reverlo: the chat, its history and the code (uncommitted work too) arrive, and come back", async () => {
   const dir = project();
   await git.init(dir);
   await git.stageAll(dir);

@@ -115,13 +115,13 @@ export function AgentDot({ agent, className }: { agent: AgentId; className?: str
   return <span aria-hidden className={cx("inline-block h-[7px] w-[7px] shrink-0 rounded-full", className)} style={{ background: CAP[agent], boxShadow: `0 0 10px -1px ${CAP[agent]}` }} />;
 }
 
-// The Kuvend mark: three peaks, the middle one lit.
+// The Reverlo mark: a sun between two mirrored brackets.
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cx("h-5 w-5", className)}>
-      <path d="M2 19 L8 9 L11 13.5 L14.5 6 L22 19 Z" fill="rgb(255 255 255 / 0.12)" />
-      <path d="M2 19 L8 9 L11 13.5 L14.5 6 L22 19" fill="none" stroke="var(--color-silk)" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="14.5" cy="6" r="1.6" fill="var(--color-dawn)" />
+      <path d="M2 10.5 10.8 3.7Q12 2.8 13.2 3.7L22 10.5" fill="none" stroke="#eef2ff" strokeWidth="3.2" strokeLinecap="round"/>
+      <path d="M2 13.9 10.8 20.5Q12 21.4 13.2 20.5L22 13.9" fill="none" stroke="#8da8df" strokeWidth="3.2" strokeLinecap="round"/>
+      <circle cx="12" cy="12" r="3.3" fill="#efa451"/>
     </svg>
   );
 }

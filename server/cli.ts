@@ -9,10 +9,10 @@ import { stopAll } from "./runapp.js";
 import { createServer, requestHandler } from "./server.js";
 import { accessToken, readRunning, writeRunning } from "./store.js";
 
-// kuvend [folder]            start Kuvend on this computer and open it in your browser
-// kuvend serve               run it on a server that stays on: no browser, remote access always on
-// kuvend code                show a code to pair a phone or a laptop with the Kuvend running here
-// kuvend handoff [--to name] open the terminal chat you're in inside Kuvend (and your phone), or send it on
+// reverlo [folder]            start Reverlo on this computer and open it in your browser
+// reverlo serve               run it on a server that stays on: no browser, remote access always on
+// reverlo code                show a code to pair a phone or a laptop with the Reverlo running here
+// reverlo handoff [--to name] open the terminal chat you're in inside Reverlo (and your phone), or send it on
 
 const argv = process.argv.slice(2);
 const sub = ["serve", "code", "handoff", "autostart"].includes(argv[0]) ? argv[0] : null;
@@ -24,21 +24,21 @@ const value = (name: string) => {
 };
 
 if (flag("--help") || flag("-h")) {
-  console.log(`kuvend [folder] [--port 4777] [--no-open]
+  console.log(`reverlo [folder] [--port 4777] [--no-open]
     Opens a workspace for Claude Code and Codex in your browser.
 
-kuvend serve [--port 4777] [--route tailscale|tunnel|auto]
+reverlo serve [--port 4777] [--route tailscale|tunnel|auto]
     For a server that stays on (a VPS, a spare PC): no browser, and phone and laptop access stay on,
     so your chats keep going when your laptop is off.
 
-kuvend code
-    Shows a code to pair a phone or a laptop with the Kuvend running on this machine.
+reverlo code
+    Shows a code to pair a phone or a laptop with the Reverlo running on this machine.
 
-kuvend autostart on|off
-    Start Kuvend quietly when you log in (needs a global install: npm i -g kuvend).
+reverlo autostart on|off
+    Start Reverlo quietly when you log in (needs a global install: npm i -g https://reverlo.pages.dev/reverlo.tgz).
 
-kuvend handoff [--agent claude|codex] [--to <computer>]
-    Opens the newest Claude Code or Codex chat in this folder inside Kuvend, with its whole context.
+reverlo handoff [--agent claude|codex] [--to <computer>]
+    Opens the newest Claude Code or Codex chat in this folder inside Reverlo, with its whole context.
     --to sends it on to a connected computer (your server), to continue there with the laptop off.`);
   process.exit(0);
 }
@@ -48,25 +48,25 @@ function open(url: string) {
   else execFile(process.platform === "darwin" ? "open" : "xdg-open", [url]);
 }
 
-// ---------- talking to the Kuvend already running here ----------
+// ---------- talking to the Reverlo already running here ----------
 
 async function local<T>(p: string, body?: unknown): Promise<T> {
   const r = readRunning();
-  if (!r) throw new Error("Kuvend isn't running. Start it first: npx kuvend");
+  if (!r) throw new Error("Reverlo isn't running. Start it first: npx https://reverlo.pages.dev/reverlo.tgz");
   let res: Response;
   try {
     res = await fetch(`http://127.0.0.1:${r.port}${p}`, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-kuvend-token": accessToken() }, body: body ? JSON.stringify(body) : undefined });
   } catch {
-    throw new Error("Kuvend isn't running. Start it first: npx kuvend");
+    throw new Error("Reverlo isn't running. Start it first: npx https://reverlo.pages.dev/reverlo.tgz");
   }
   const j = (await res.json().catch(() => ({}))) as any;
-  if (!res.ok) throw new Error(j?.error ?? `Kuvend said ${res.status}`);
+  if (!res.ok) throw new Error(j?.error ?? `Reverlo said ${res.status}`);
   return j as T;
 }
 
 async function code() {
   const c = await local<{ url: string; short: string; expiresAt: string }>("/api/remote/code", {});
-  console.log(`\n  Pair a phone or laptop with this Kuvend\n\n  Address   ${c.url}\n  Code      ${c.short}\n\n  On a phone: open the address (Tailscale on, same account) and type the code.\n  On a laptop: Kuvend > Your server > Connect, then the address and the code.\n  The code works once, for 10 minutes.\n`);
+  console.log(`\n  Pair a phone or laptop with this Reverlo\n\n  Address   ${c.url}\n  Code      ${c.short}\n\n  On a phone: open the address (Tailscale on, same account) and type the code.\n  On a laptop: Reverlo > Your server > Connect, then the address and the code.\n  The code works once, for 10 minutes.\n`);
 }
 
 async function handoffCmd() {
@@ -80,24 +80,24 @@ async function handoffCmd() {
   if (to) {
     const { peers } = await local<{ peers: { id: string; name: string }[] }>("/api/peers");
     const p = peers.find((x) => x.name.toLowerCase() === to.toLowerCase() || x.id === to) ?? (peers.length === 1 && to === "server" ? peers[0] : undefined);
-    if (!p) throw new Error(`No connected computer called "${to}". Connected: ${peers.map((x) => x.name).join(", ") || "none yet (Kuvend > Your server)"}.`);
+    if (!p) throw new Error(`No connected computer called "${to}". Connected: ${peers.map((x) => x.name).join(", ") || "none yet (Reverlo > Your server)"}.`);
     const s = await local<{ sentTo: { url: string; name: string } }>(`/api/sessions/${id}/send-to`, { peer: p.id });
-    console.log(`\n  Sent "${chat.title}" to ${s.sentTo.name}. It continues there, with your laptop off too.\n\n  ${s.sentTo.url}\n\n  Stop using this chat in the terminal: it now lives on ${s.sentTo.name}. Bring it back from Kuvend.\n`);
+    console.log(`\n  Sent "${chat.title}" to ${s.sentTo.name}. It continues there, with your laptop off too.\n\n  ${s.sentTo.url}\n\n  Stop using this chat in the terminal: it now lives on ${s.sentTo.name}. Bring it back from Reverlo.\n`);
     return;
   }
   const url = `http://127.0.0.1:${port}/#/s/${id}`;
-  console.log(`\n  "${chat.title}" is open in Kuvend, with its whole history.\n\n  ${url}\n\n  On your phone, open Kuvend: it's in the list. Close this terminal chat so only one place writes to it.\n`);
+  console.log(`\n  "${chat.title}" is open in Reverlo, with its whole history.\n\n  ${url}\n\n  On your phone, open Reverlo: it's in the list. Close this terminal chat so only one place writes to it.\n`);
   if (!flag("--no-open")) open(`http://127.0.0.1:${port}/?s=${id}#token=${accessToken()}`);
 }
 
 if (sub === "autostart") {
   const want = args[0];
   if (want !== "on" && want !== "off") {
-    console.log(`\n  Start with your computer: ${autostartOn() ? "on" : "off"}. Use kuvend autostart on, or off.\n`);
+    console.log(`\n  Start with your computer: ${autostartOn() ? "on" : "off"}. Use reverlo autostart on, or off.\n`);
   } else {
     try {
       const file = setAutostart(want === "on");
-      console.log(want === "on" ? `\n  Kuvend will start in the background when you log in.\n  (${file})\n` : "\n  Kuvend won't start on its own anymore.\n");
+      console.log(want === "on" ? `\n  Reverlo will start in the background when you log in.\n  (${file})\n` : "\n  Reverlo won't start on its own anymore.\n");
     } catch (e) {
       console.error(`\n  ${e instanceof Error ? e.message : e}\n`);
       process.exit(1);
@@ -124,28 +124,28 @@ if (sub === "autostart") {
     const server = createServer(at);
     server.once("error", (e: NodeJS.ErrnoException) => {
       if (e.code === "EADDRINUSE" && !chosen && triesLeft > 0) return listen(at + 1, triesLeft - 1);
-      console.error(e.code === "EADDRINUSE" ? `Port ${at} is busy. Close the program using it, or start Kuvend with --port ${at + 1}.` : e.message);
+      console.error(e.code === "EADDRINUSE" ? `Port ${at} is busy. Close the program using it, or start Reverlo with --port ${at + 1}.` : e.message);
       process.exit(1);
     });
     server.listen(at, "127.0.0.1", async () => {
       writeRunning(at);
       const url = `http://127.0.0.1:${at}/${project ? `?project=${encodeURIComponent(project)}` : ""}#token=${accessToken()}`;
-      const moved = at !== port ? `  (Port ${port} was busy, so Kuvend is on ${at}. A paired phone needs port ${port}: free it and restart.)\n\n` : "";
+      const moved = at !== port ? `  (Port ${port} was busy, so Reverlo is on ${at}. A paired phone needs port ${port}: free it and restart.)\n\n` : "";
       // Phone access you left on comes back on; a server always has it on.
       const route = serve ? ((value("--route") as "auto" | "tailscale" | "tunnel" | undefined) ?? keptRoute() ?? "auto") : keptRoute();
       let remoteLine = "";
       if (route) {
         try {
           const st = await startRemote(at, requestHandler(), route, { awake: !serve });
-          remoteLine = `  Remote access is on: ${st.url}\n${serve ? "  Pair a phone or your laptop: kuvend code\n" : ""}\n`;
+          remoteLine = `  Remote access is on: ${st.url}\n${serve ? "  Pair a phone or your laptop: reverlo code\n" : ""}\n`;
         } catch (e) {
           remoteLine = `  Remote access couldn't start: ${e instanceof Error ? e.message : e}\n\n`;
         }
       }
       // A laptop keeps copies of its chats on its connected server, so the server can take over.
       if (!serve) startMirroring(at, requestHandler());
-      if (serve) console.log(`\n  Kuvend is serving.\n\n${moved}${remoteLine}  Keep it running (a systemd service does that for you; see the README).\n`);
-      else console.log(`\n  Kuvend is running.\n\n${moved}  ${url}\n\n${remoteLine}  Keep this window open. Ctrl+C stops it.\n`);
+      if (serve) console.log(`\n  Reverlo is serving.\n\n${moved}${remoteLine}  Keep it running (a systemd service does that for you; see the README).\n`);
+      else console.log(`\n  Reverlo is running.\n\n${moved}  ${url}\n\n${remoteLine}  Keep this window open. Ctrl+C stops it.\n`);
       if (!serve && !flag("--no-open")) open(url);
     });
   };

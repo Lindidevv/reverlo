@@ -1,6 +1,6 @@
 {
-  "name": "Kuvend",
-  "short_name": "Kuvend",
+  "name": "Reverlo",
+  "short_name": "Reverlo",
   "description": "Your coding agents, from your phone. They keep running on your computer.",
   "start_url": "/",
   "display": "standalone",

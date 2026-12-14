@@ -9,13 +9,13 @@ test.after(() => browser.close());
 test("the first screen offers the npm package and copies the launch command", async () => {
   const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
   await page.goto(url);
-  const npm = page.getByRole("link", { name: /npm/i }).first();
-  assert.ok(await npm.isVisible());
-  assert.equal(await npm.getAttribute("href"), "https://www.npmjs.com/package/kuvend");
+  const download = page.getByRole("link", { name: /Download package/i }).first();
+  assert.ok(await download.isVisible());
+  assert.equal(await download.getAttribute("href"), "https://reverlo.pages.dev/reverlo.tgz");
   const copy = page.getByRole("button", { name: /copy/i }).first();
   assert.ok((await copy.boundingBox()).y < page.viewportSize().height);
   await copy.click();
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "npx kuvend");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "npx https://reverlo.pages.dev/reverlo.tgz");
   await page.close();
 });
 
@@ -39,9 +39,9 @@ test("the reduced-motion mobile view stays still and exposes all setup commands"
   const frame = await page.screenshot();
   await page.waitForTimeout(500);
   assert.ok(frame.equals(await page.screenshot()), "first screen moved after loading");
-  await page.getByRole("link", { name: "Get Kuvend" }).click();
-  const setup = page.getByRole("region", { name: "Get Kuvend." });
-  const commands = ["npm i -g @anthropic-ai/claude-code", "npm i -g @openai/codex", "claude", "codex login", "npx kuvend"];
+  await page.getByRole("link", { name: "Get Reverlo" }).click();
+  const setup = page.getByRole("region", { name: "Get Reverlo." });
+  const commands = ["npm i -g @anthropic-ai/claude-code", "npm i -g @openai/codex", "claude", "codex login", "npx https://reverlo.pages.dev/reverlo.tgz"];
   const buttons = await setup.getByRole("button").all();
   assert.equal(buttons.length, commands.length);
   for (const [i, button] of buttons.entries()) {
@@ -69,7 +69,7 @@ test("mobile keyboard navigation reaches the feature sections", async () => {
   await page.close();
 });
 
-test("visitors can preview all four Kuvend environments on desktop and phone", async () => {
+test("visitors can preview all four Reverlo environments on desktop and phone", async () => {
   const page = await browser.newPage();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -81,7 +81,7 @@ test("visitors can preview all four Kuvend environments on desktop and phone", a
       const choice = controls.getByRole("button", { name: label });
       await choice.click();
       assert.equal(await choice.getAttribute("aria-pressed"), "true");
-      const image = page.getByRole("img", { name: new RegExp("Kuvend workspace at " + label, "i") });
+      const image = page.getByRole("img", { name: new RegExp("Reverlo workspace at " + label, "i") });
       await image.scrollIntoViewIfNeeded();
       const source = await image.evaluate(async img => {
         await img.decode();

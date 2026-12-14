@@ -18,8 +18,8 @@ import { checkDiff } from "./safety.js";
 import * as sessions from "./sessions.js";
 import { accessToken, deleteSession, listSessions, readPeers, readSession, readSettings, recentProjects, saveSettings, writePeers, type AgentId, type Mode } from "./store.js";
 
-// Kuvend's local server. It listens on 127.0.0.1, and every request must carry the install's token and
-// come from Kuvend's own page: a website you visit can't reach your agents through it. When phone access
+// Reverlo's local server. It listens on 127.0.0.1, and every request must carry the install's token and
+// come from Reverlo's own page: a website you visit can't reach your agents through it. When phone access
 // is on (remote.ts), the same page is also served on a private Tailscale address or a Cloudflare tunnel,
 // where only a paired phone's key is accepted.
 
@@ -130,7 +130,7 @@ type Handler = (req: http.IncomingMessage, m: RegExpMatchArray, url: URL) => Pro
 const caller = new WeakMap<http.IncomingMessage, "laptop" | "phone">();
 const phoneOf = new WeakMap<http.IncomingMessage, string>();
 const laptopOnly = (req: http.IncomingMessage) => {
-  if (caller.get(req) !== "laptop") throw new HttpError(403, "Only the computer Kuvend runs on can do this.");
+  if (caller.get(req) !== "laptop") throw new HttpError(403, "Only the computer Reverlo runs on can do this.");
 };
 // The port and request handler the server runs with, so phone access can serve the same page.
 const serving: { port: number; handler: http.RequestListener | null } = { port: 0, handler: null };
@@ -457,7 +457,7 @@ route("POST", "/api/sessions/(s[a-z0-9]+)/save", async (req, m) => {
 route("POST", "/api/sessions/(s[a-z0-9]+)/merge", async (_r, m) => {
   const s = session(m[1]);
   if (!s.branch) throw new HttpError(400, "This session works in the project itself, not a copy.");
-  const r = await git.mergeBack(s.project, s.cwd, s.branch, `Kuvend: ${s.title}`);
+  const r = await git.mergeBack(s.project, s.cwd, s.branch, `Reverlo: ${s.title}`);
   if (!r.ok) throw new HttpError(409, r.why ?? "Couldn't bring the copy back");
   return r;
 });
@@ -526,7 +526,7 @@ export function createServer(port: number) {
     const device = local && same(given, token) ? null : remote.deviceFor(given);
     const who = device ? "phone" : local && same(given, token) ? "laptop" : null;
     if (device) phoneOf.set(req, device);
-    if (!who) return res.writeHead(401, { "Content-Type": "application/json" }).end(JSON.stringify({ error: local ? "Open Kuvend from the link it printed when it started" : "This phone isn't paired, or was removed. Scan the code on your computer again." }));
+    if (!who) return res.writeHead(401, { "Content-Type": "application/json" }).end(JSON.stringify({ error: local ? "Open Reverlo from the link it printed when it started" : "This phone isn't paired, or was removed. Scan the code on your computer again." }));
     caller.set(req, who);
 
     // Another computer's chats, passed through (the server's app showing the laptop's live chats). Only chat

@@ -206,7 +206,7 @@ function Save({ session }: { session: Session }) {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <p className="text-[14px] text-silk-2">Saving records every change as one commit in git. Kuvend checks the changes first for keys, passwords and files that shouldn't be shared.</p>
+      <p className="text-[14px] text-silk-2">Saving records every change as one commit in git. Reverlo checks the changes first for keys, passwords and files that shouldn't be shared.</p>
       {!check ? (
         <Button tone="primary" disabled={state === "checking"} onClick={() => void runCheck()} icon={state === "checking" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}>
           Check before saving

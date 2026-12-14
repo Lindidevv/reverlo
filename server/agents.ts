@@ -5,7 +5,7 @@ import path from "node:path";
 import { killTree, run, start } from "./proc.js";
 import type { AgentId, Item, Mode } from "./store.js";
 
-// One turn of a coding agent CLI you already have installed and signed in to. Kuvend never sees your
+// One turn of a coding agent CLI you already have installed and signed in to. Reverlo never sees your
 // login: it runs `claude` and `codex` as you would in a terminal and reads their JSON event streams.
 //   Claude Code: claude -p --output-format stream-json --verbose --include-partial-messages [--resume id]
 //   Codex:       codex exec --json [resume id] -   (the prompt comes on stdin)
@@ -77,7 +77,7 @@ export function explain(raw: string): string {
     /* plain text already */
   }
   const model = msg.match(/['`"]([\w.-]+)['`"] model is not supported/i)?.[1];
-  if (model) return `Your Codex settings pick the model "${model}", which your ChatGPT sign-in can't use. Choose another model for Codex in Kuvend (the model box next to the agent), or change "model" in ~/.codex/config.toml.`;
+  if (model) return `Your Codex settings pick the model "${model}", which your ChatGPT sign-in can't use. Choose another model for Codex in Reverlo (the model box next to the agent), or change "model" in ~/.codex/config.toml.`;
   if (/not logged in|unauthorized|401|login/i.test(msg)) return `The agent isn't signed in. Open a terminal and run its login once (claude, or codex login), then try again.`;
   if (/rate limit|usage limit|quota|429|out of credits/i.test(msg)) return `You've hit your plan's usage limit for now. Wait for it to reset, or switch to the other agent.`;
   return clip(msg, 600);

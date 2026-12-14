@@ -1,0 +1,23 @@
+# Reverlo on a server that stays on, so your chats keep going with your laptop off.
+# Edit User= (a normal user that has claude/codex signed in, never root), then:
+#   sudo cp deploy/reverlo.service /etc/systemd/system/reverlo.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now reverlo
+#   journalctl -u reverlo -f        # its output
+# Pair your laptop or phone: sudo -u <user> npx https://reverlo.pages.dev/reverlo.tgz code
+
+[Unit]
+Description=Reverlo, a workspace for Claude Code and Codex
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=reverlo
+WorkingDirectory=~
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/env npx --yes https://reverlo.pages.dev/reverlo.tgz serve --port 4777 --route tailscale
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

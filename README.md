@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://reverlo.pages.dev/">
-  <img src="docs/readme/hero-banner.svg" alt="Reverlo — Let AI code. Stay in control. One local workspace for Claude Code, Codex, Gemini, and OpenCode." width="100%" />
+  <img src="docs/readme/hero-banner.png" alt="Reverlo — Let AI code. Stay in control. One local workspace for Claude Code, Codex, Gemini CLI, and OpenCode." width="100%" />
 </a>
 
 <br />
@@ -66,7 +66,7 @@ Keep the terminal open while you work (`Ctrl+C` stops Reverlo and any dev server
 ## Agents and models
 
 <p align="center">
-  <img src="docs/readme/agents-models.svg" alt="Four supported coding agents in Reverlo: Claude Code, Codex, Gemini CLI or Antigravity agy, and OpenCode, with explicit model selection." width="100%" />
+  <img src="docs/readme/agents-models.png" alt="Four supported coding agents in Reverlo: Claude Code, Codex, Gemini CLI or Antigravity agy, and OpenCode, with explicit model selection." width="100%" />
 </p>
 
 Reverlo never forces automatic model routing. You can pick the exact concrete model for every **Solo** task, every **Crew** worker, and every **Council** seat, or type any new model slug directly into the model search box.
@@ -91,7 +91,7 @@ Reverlo never forces automatic model routing. You can pick the exact concrete mo
 ## How a take works
 
 <p align="center">
-  <img src="docs/readme/take-flow.svg" alt="Five-step lifecycle of a Reverlo take: before snapshot, local CLI turn, file meter and diff, undo or second opinion, and guarded save." width="100%" />
+  <img src="docs/readme/take-flow.png" alt="Five-step lifecycle of a Reverlo take: before snapshot, local CLI turn, file meter and diff, undo or second opinion, and guarded save." width="100%" />
 </p>
 
 - **Every message is a take.** Each turn records what you asked, every tool step it ran, and every file it created, edited, or deleted as a line-count meter. Raw diffs and command output stay folded one click away.
@@ -109,7 +109,7 @@ Reverlo never forces automatic model routing. You can pick the exact concrete mo
 ## Solo, Crew, and Council
 
 <p align="center">
-  <img src="docs/readme/modes-solo-crew-council.svg" alt="Comparison of Solo, Crew, and Council modes in Reverlo." width="100%" />
+  <img src="docs/readme/modes-solo-crew-council.png" alt="Comparison of Solo, Crew, and Council modes in Reverlo." width="100%" />
 </p>
 
 ### Solo
@@ -162,7 +162,7 @@ Call a **Council** (3 to 7 seats, up to 5 rounds) for an architectural or produc
 ## Phone and always-on server
 
 <p align="center">
-  <img src="docs/readme/architecture-devices.svg" alt="Architecture diagram connecting your computer, your paired phone, and an optional always-on server." width="100%" />
+  <img src="docs/readme/architecture-devices.png" alt="Architecture diagram connecting your computer, your paired phone, and an optional always-on server." width="100%" />
 </p>
 
 <table>
@@ -254,7 +254,7 @@ Reverlo stores its local state (sessions, settings, peers, safe copies) in `~/.k
 ├── web/          Vite + React + Tailwind v4 workspace UI and daylight rooftop terrace backdrop
 ├── deploy/       Example systemd service unit for always-on servers
 ├── site/         Static download site (https://reverlo.pages.dev) and product screenshots
-└── docs/readme/  Vector banners and architectural diagrams for this README
+└── docs/readme/  High-DPI visual banners and architectural diagrams for this README
 ```
 
 </details>

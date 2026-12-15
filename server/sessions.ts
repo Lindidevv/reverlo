@@ -308,12 +308,15 @@ export async function send(id: string, input: { prompt: string; agent?: AgentId;
   const prompt = input.prompt.trim();
   if (!prompt) throw new Error("Type a message first");
   const l = reserve(id);
-  if (input.agent) s.agent = input.agent;
+  if (input.agent && input.agent !== s.agent) {
+    s.agent = input.agent;
+    if (input.model === undefined) s.model = undefined;
+  }
   if (input.mode) s.mode = input.mode;
   if (input.model !== undefined) s.model = input.model.trim() || undefined;
   const turn = newTurn({ kind: "chat", agent: s.agent, mode: s.mode, prompt });
   const brief = turn.prompt.startsWith("/") ? null : catchUp(s, s.agent);
-  return background(s, turn, l, () => ask(s, turn, l, { seat: { agent: s.agent }, plain: turn.prompt, prompt: brief ? `${brief}\n\n${turn.prompt}` : turn.prompt, mode: s.mode, resume: s.agentSessions[s.agent], allow: input.allow?.slice(0, 20), ownSession: true }));
+  return background(s, turn, l, () => ask(s, turn, l, { seat: { agent: s.agent, model: s.model }, plain: turn.prompt, prompt: brief ? `${brief}\n\n${turn.prompt}` : turn.prompt, mode: s.mode, resume: s.agentSessions[s.agent], allow: input.allow?.slice(0, 20), ownSession: true }));
 }
 
 // One press: another agent takes the chat over and carries on with the task where the last one stopped.

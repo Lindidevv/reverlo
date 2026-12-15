@@ -10,9 +10,9 @@ import path from "node:path";
 export const home = () => process.env.KUVEND_HOME ?? path.join(os.homedir(), ".kuvend");
 const sessionsDir = () => path.join(home(), "sessions");
 
-export type AgentId = "claude" | "codex" | "opencode";
-export const AGENTS: AgentId[] = ["claude", "codex", "opencode"];
-export const AGENT_NAME: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode" };
+export type AgentId = "claude" | "codex" | "gemini" | "opencode";
+export const AGENTS: AgentId[] = ["claude", "codex", "gemini", "opencode"];
+export const AGENT_NAME: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI", opencode: "OpenCode" };
 export type Mode = "plan" | "edit" | "full";
 
 // How full the agent's context is after a turn, and its prompt cache. Numbers are the CLI's own; null = it
@@ -51,7 +51,7 @@ export type Turn = {
 
 // One place at the table: a CLI, the model it runs, and what it's there for. In a team the first seat leads
 // (a crew's lead, a council's chair) and the rest do the work or the arguing.
-export type Seat = { agent: AgentId; model?: string; role?: string };
+export type Seat = { agent: AgentId; model?: string; role?: string; task?: string };
 export type TeamKind = "crew" | "council";
 
 // A crew: the lead splits the request into steps, the others do them side by side, the lead checks the lot.
@@ -62,6 +62,7 @@ export type CrewStep = {
   brief: string;
   after: string[]; // steps that must finish first
   files: string[]; // what it plans to touch
+  directed?: boolean; // assigned directly by the user to this seat
   status: "waiting" | "running" | "done" | "failed" | "skipped";
   startedAt?: string;
   endedAt?: string;
@@ -102,7 +103,7 @@ export type Session = {
   turns: Turn[];
   createdAt: string;
   updatedAt: string;
-  origin?: { agent: AgentId; id: string; imported: number }; // a terminal chat this session continues; its first `imported` turns came from there
+  origin?: { agent: AgentId; id: string; imported: number; sourceVersion?: string; automatic?: boolean }; // a terminal chat this session continues; its first `imported` turns came from there
   handoff?: { from: string; at: string; project: string }; // handed over from another computer's Reverlo
   sentTo?: { peer: string; name: string; remoteId: string; url: string; at: string }; // handed over to another computer: continue it there
   brief?: string; // the conversation so far in plain text, for an agent that can't resume the original chat
@@ -119,10 +120,16 @@ function writeAtomic(file: string, data: string) {
   fs.renameSync(tmp, file);
 }
 
+// Keep automatic imports separate so older clients cannot mirror them outside the selected scope.
+function sessionPath(id: string) {
+  const regular = path.join(sessionsDir(), id + ".json");
+  return fs.existsSync(regular) ? regular : path.join(sessionsDir(), id + ".external");
+}
+
 export function readSession(id: string): Session | null {
   if (!ID_RE.test(id)) return null;
   try {
-    const s = JSON.parse(fs.readFileSync(path.join(sessionsDir(), `${id}.json`), "utf8")) as Session;
+    const s = JSON.parse(fs.readFileSync(sessionPath(id), "utf8")) as Session;
     // Older files may miss fields: default them instead of trusting the shape.
     return { ...s, turns: Array.isArray(s?.turns) ? s.turns : [], agentSessions: s?.agentSessions ?? {}, mode: s?.mode ?? "edit" };
   } catch {
@@ -130,26 +137,26 @@ export function readSession(id: string): Session | null {
   }
 }
 
-export function saveSession(s: Session) {
-  s.updatedAt = new Date().toISOString();
-  writeAtomic(path.join(sessionsDir(), `${s.id}.json`), JSON.stringify(s));
+export function saveSession(s: Session, at = new Date().toISOString()) {
+  s.updatedAt = at;
+  writeAtomic(path.join(sessionsDir(), s.id + (s.origin?.automatic ? ".external" : ".json")), JSON.stringify(s));
 }
 
 export function listSessions(): Session[] {
   let files: string[] = [];
   try {
-    files = fs.readdirSync(sessionsDir()).filter((f) => f.endsWith(".json"));
+    files = fs.readdirSync(sessionsDir()).filter((f) => f.endsWith(".json") || f.endsWith(".external"));
   } catch {
     return [];
   }
   return files
-    .map((f) => readSession(f.slice(0, -5)))
+    .map((f) => readSession(path.parse(f).name))
     .filter((s): s is Session => !!s)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export function deleteSession(id: string) {
-  if (ID_RE.test(id)) fs.rmSync(path.join(sessionsDir(), `${id}.json`), { force: true });
+  if (ID_RE.test(id)) fs.rmSync(sessionPath(id), { force: true });
 }
 
 // Settings that apply to every session: which model each agent uses (blank = the CLI's own default).
@@ -194,7 +201,7 @@ export function rememberProject(dir: string) {
 // Other computers running Reverlo that this one can hand sessions to (a server that stays on).
 // role "server": a machine this one copies its chats to. role "laptop": the machine that copies to this one
 // (a server reaches its laptop through it, to show the laptop's live chats in one app).
-export type Peer = { id: string; name: string; url: string; token: string; addedAt: string; role?: "server" | "laptop"; linked?: boolean | string }; // linked: the address this laptop gave the server
+export type Peer = { id: string; name: string; url: string; token: string; addedAt: string; role?: "server" | "laptop"; linked?: boolean | string; externalChats?: "history" | "project" }; // linked: the address this laptop gave the server
 const peersFile = () => path.join(home(), "peers.json");
 export function readPeers(): Peer[] {
   try {

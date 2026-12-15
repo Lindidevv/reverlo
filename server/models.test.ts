@@ -11,22 +11,42 @@ const { modelSuggestions, opencodeModels } = await import("./agents.js");
 const { hourOf, holdUntil, greetingAt } = await import("../web/src/clock.js");
 
 test("the model you pick is remembered for every agent, whoever makes it", () => {
-  saveSettings({ models: { opencode: "opencode/deepseek-v4.1-flash-free" } });
+  saveSettings({ models: { opencode: "opencode/deepseek-v4.1-flash-free", gemini: "gemini-3.1-pro-preview" } });
   assert.equal(readSettings().models.opencode, "opencode/deepseek-v4.1-flash-free");
+  assert.equal(readSettings().models.gemini, "gemini-3.1-pro-preview");
   saveSettings({ models: { opencode: "openrouter/~openai/gpt-sol-latest", claude: "claude-opus-5-5[1m]" } });
-  assert.deepEqual(readSettings().models, { opencode: "openrouter/~openai/gpt-sol-latest", claude: "claude-opus-5-5[1m]" });
+  assert.deepEqual(readSettings().models, { opencode: "openrouter/~openai/gpt-sol-latest", claude: "claude-opus-5-5[1m]", gemini: "gemini-3.1-pro-preview" });
   saveSettings({ models: { claude: "" } });
   assert.equal(readSettings().models.claude, undefined, "an empty choice goes back to the CLI's default");
   saveSettings({ models: { claude: "--dangerous" } });
   assert.equal(readSettings().models.claude, undefined, "a model can't be a command-line flag");
 });
 
-test("every model the Codex account can use is offered, not just the first few", async () => {
+test("every model the Codex account can use is offered, not just the first few, and Gemini models are suggested", async () => {
   const models = Array.from({ length: 20 }, (_, i) => ({ slug: `gpt-${i}`, visibility: i === 3 ? "hide" : "list" }));
   fs.writeFileSync(path.join(process.env.CODEX_HOME!, "models_cache.json"), JSON.stringify({ models }));
-  const { codex } = await modelSuggestions();
+  const { codex, gemini } = await modelSuggestions();
   assert.equal(codex.length, 19);
   assert.ok(!codex.includes("gpt-3"));
+  assert.ok(gemini.length > 0 && gemini.every((m) => /^gemini-/i.test(m)), "concrete Gemini models only, never automatic routing");
+  for (const expected of [
+    "gemini-4-neon-xhigh",
+    "gemini-4-neon-high",
+    "gemini-4-hydrogen-high",
+    "gemini-4-carbon-high",
+    "gemini-4-argon-high",
+    "gemini-3.8-flash-high",
+    "gemini-3.8-flash",
+    "gemini-3.7-flash-high",
+    "gemini-3.6-flash-high",
+    "gemini-3.5-flash",
+    "gemini-3.1-pro-preview",
+    "gemini-2.5-pro",
+    "gemini-2.5-flash",
+  ]) {
+    assert.ok(gemini.includes(expected), `Gemini model list includes ${expected}`);
+  }
+  assert.ok(!gemini.includes("auto") && !gemini.includes("pro") && !gemini.includes("flash"));
   assert.deepEqual(opencodeModels("openrouter/~openai/gpt-sol-latest\nopencode/x-free\n"), ["opencode/x-free", "openrouter/~openai/gpt-sol-latest"]);
 });
 

@@ -15,10 +15,11 @@ import { AgentLogo, ChatTile } from "./marks";
 const INSTALL: Record<AgentId, { cmd: string; login: string }> = {
   claude: { cmd: "npm install -g @anthropic-ai/claude-code", login: "claude" },
   codex: { cmd: "npm install -g @openai/codex", login: "codex login" },
+  gemini: { cmd: "npm install -g @google/gemini-cli", login: "gemini" },
   opencode: { cmd: "npm install -g @opencode/cli", login: "opencode auth login" },
 };
 // On a server that stays on, Claude Code wants a long-lived token (a normal sign-in ends after a few weeks).
-const SIGN_IN: Record<AgentId, string> = { claude: "claude setup-token", codex: "codex login --device-auth", opencode: "opencode auth login" };
+const SIGN_IN: Record<AgentId, string> = { claude: "claude setup-token", codex: "codex login --device-auth", gemini: "gemini", opencode: "opencode auth login" };
 
 export function CopyLine({ text }: { text: string }) {
   const [done, setDone] = useState(false);
@@ -316,7 +317,7 @@ export function Launch({ state, onOpen, initialProject, onNav, onSheet }: { stat
   }, [state, project]);
 
   const recents = useMemo<Recent[]>(() => {
-    const list: Recent[] = (state?.sessions ?? []).filter((s) => !(s.mirrorOf && (!s.mirrorOf.takenAt || s.sentTo))).slice(0, 12).map((s) => ({ key: s.id, title: s.title, where: s.sentTo ? `on ${s.sentTo.name}` : folder(s.project), seed: folder(s.project), dir: s.project, running: s.running, at: s.updatedAt, agent: s.agent, tag: s.from === "terminal" ? "terminal" : s.from ? `from ${s.from}` : null, open: async () => s.id }));
+    const list: Recent[] = (state?.sessions ?? []).filter((s) => !(s.mirrorOf && s.sentTo)).slice(0, 12).map((s) => ({ key: s.id, title: s.title, where: s.sentTo ? `on ${s.sentTo.name}` : folder(s.project), seed: folder(s.project), dir: s.project, running: s.running, at: s.updatedAt, agent: s.agent, tag: s.mirrorOf && !s.mirrorOf.takenAt ? "synced" : s.from === "terminal" ? "terminal" : s.from ? `from ${s.from}` : null, open: async () => s.id }));
     for (const c of (chats ?? []).filter((c: Chat) => !c.session && c.here).slice(0, 12)) list.push({ key: c.id, title: c.title, where: folder(c.cwd), seed: folder(c.cwd), dir: c.cwd, running: false, at: c.updatedAt, agent: c.agent, tag: "terminal", open: () => openChat(c) });
     return list.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
   }, [state, chats]);
@@ -325,11 +326,11 @@ export function Launch({ state, onOpen, initialProject, onNav, onSheet }: { stat
 
   async function start() {
     if (!project) return setError("Choose a project first.");
-    if (team.body && !prompt.trim()) return setError(team.who === "crew" ? "Tell the crew what to build." : "Give the council a question.");
+    if (team.body && !prompt.trim() && !team.hasDirected) return setError(team.who === "crew" ? "Tell the crew what to build, or direct at least one agent above." : "Give the council a question.");
     setBusy("start");
     setError("");
     try {
-      onOpen((await api<Session>("/api/sessions", { body: { project: project.path, agent: team.who === "crew" ? team.seats[0].agent : who, mode, safeCopy, prompt, team: team.body } })).id);
+      onOpen((await api<Session>("/api/sessions", { body: { project: project.path, agent: team.who === "crew" ? team.seats[0].agent : who, model: team.who === "solo" ? chosen[who] || undefined : undefined, mode, safeCopy, prompt, team: team.body } })).id);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy("");
@@ -378,13 +379,21 @@ export function Launch({ state, onOpen, initialProject, onNav, onSheet }: { stat
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={(e) => {
               if (slash.onKey(e)) return;
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && prompt.trim()) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (prompt.trim() || team.hasDirected)) {
                 e.preventDefault();
                 void start();
               }
             }}
             rows={3}
-            placeholder={team.who === "crew" ? "Describe it to the crew. The lead splits it up and hands it out." : team.who === "council" ? "Ask something worth arguing about. Which database? Rewrite or repair?" : `Describe it to ${AGENT_NAME[who]}. A page, a fix, a whole app.`}
+            placeholder={
+              team.who === "crew"
+                ? team.hasDirected
+                  ? "Optional shared notes for the whole crew (rules, context, constraints)…"
+                  : "Describe it to the crew, or direct each agent above at its own feature."
+                : team.who === "council"
+                  ? "Ask something worth arguing about. Which database? Rewrite or repair?"
+                  : `Describe it to ${AGENT_NAME[who]}. A page, a fix, a whole app.`
+            }
             className="block min-h-[112px] w-full resize-none bg-transparent px-5 pt-5 text-[17px] leading-relaxed outline-none placeholder:text-silk-3"
           />
           <div className="flex flex-wrap items-center gap-2 px-3 pt-1 pb-3">

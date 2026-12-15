@@ -354,7 +354,7 @@ export function briefing(turns: Turn[], max = 24_000, intro = "This continues an
 
 // ---------- continue a terminal chat in Reverlo ----------
 
-export async function importChat(agent: AgentId, id: string): Promise<Session> {
+export async function importChat(agent: AgentId, id: string, source?: Chat): Promise<Session> {
   const chat = readChat(agent, id);
   if (!chat) throw new Error("That chat isn't on this computer anymore.");
   const summary = summarize(agent, chat.file, fs.statSync(chat.file).size, fs.statSync(chat.file).mtime);
@@ -365,10 +365,14 @@ export async function importChat(agent: AgentId, id: string): Promise<Session> {
   if (existing) {
     const s = readSession(existing.id)!;
     // Nothing was added in Reverlo yet: pick up whatever happened in the terminal since.
-    if (s.origin && s.turns.length === s.origin.imported) {
+    if (s.origin?.id === id && !s.sentTo && !s.mirrorOf && s.turns.length === s.origin.imported && chat.turns.length) {
+      if (source) {
+        s.title = clip(source.title, 80);
+        s.origin.sourceVersion = source.updatedAt + "/" + source.size;
+      }
       s.turns = chat.turns;
       s.origin.imported = chat.turns.length;
-      saveSession(s);
+      saveSession(s, source?.updatedAt);
     }
     return s;
   }
@@ -382,11 +386,12 @@ export async function importChat(agent: AgentId, id: string): Promise<Session> {
     mode: "edit",
     agentSessions: { [agent]: id },
     turns: chat.turns,
-    origin: { agent, id, imported: chat.turns.length },
+    origin: { agent, id, imported: chat.turns.length, ...(source && { automatic: true, sourceVersion: source.updatedAt + "/" + source.size }) },
     createdAt: now,
     updatedAt: now,
   };
-  saveSession(s);
-  rememberProject(s.project);
+  if (source && !chat.turns.length) throw new Error("No complete chat turns yet");
+  saveSession(s, source?.updatedAt);
+  if (!source) rememberProject(s.project);
   return s;
 }

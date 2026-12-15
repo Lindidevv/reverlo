@@ -212,7 +212,7 @@ export function Take({ turn, cwd, delta, index, last, actions }: { turn: Turn; c
         {review && <p className="text-[14px] text-silk-2">{turn.prompt}</p>}
 
         {room && <CouncilRoom room={room} running={running} agent={actions.chatAgent} busy={!!actions.busy} onCarryOut={last && !running ? actions.onCarryOut : undefined} />}
-        {blocks.length === 0 && running && !words && !room && !crew?.steps?.length && <p className="shimmer text-[15px]">{crew ? `${AGENT_NAME[turn.agent]} is splitting up the work…` : `${AGENT_NAME[turn.agent]} is reading your project…`}</p>}
+        {blocks.length === 0 && running && !words && !room && !crew?.steps?.length && <p className="shimmer text-[15px]">{crew ? (crew.phase === "working" ? "The crew is starting…" : `${AGENT_NAME[turn.agent]} is splitting up the work…`) : `${AGENT_NAME[turn.agent]} is reading your project…`}</p>}
         {(crew ? [...blocks.slice(0, board), null, ...blocks.slice(board)] : blocks).map((b, i) => {
           if (!b) return <CrewBoard key="crew" crew={crew!} running={running} startedAt={turn.startedAt} endedAt={turn.endedAt} />;
           if (b.kind === "tools") return <ToolGroup key={i} items={b.items} cwd={cwd} />;

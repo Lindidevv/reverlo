@@ -28,7 +28,9 @@ export function useModels(onError?: (message: string) => void) {
       .catch(() => {});
   }, []);
   const save = useCallback((agent: AgentId, model: string) => {
-    api<Settings>("/api/settings", { body: { models: { [agent]: model.trim() } } })
+    const clean = model.trim();
+    setChosen((prev) => ({ ...prev, [agent]: clean || undefined }));
+    api<Settings>("/api/settings", { body: { models: { [agent]: clean } } })
       .then((s) => setChosen(s?.models ?? {}))
       .catch((e) => fail.current?.(e instanceof Error ? e.message : String(e)));
   }, []);
@@ -40,6 +42,7 @@ type Props = {
   value: string;
   lists: ModelLists;
   agents?: AgentId[]; // whose models to offer; more than one shows a heading for each
+  disabledAgents?: Partial<Record<AgentId, string>>; // shown with reason ("not installed" / "sign in"), not clickable until ready
   onPick: (agent: AgentId, model: string) => void;
   label?: string;
   trigger?: ReactNode; // what the button shows, instead of the model's name
@@ -48,7 +51,7 @@ type Props = {
 
 // Any model of any agent, each with its maker's logo, found by typing a name or a maker. The list floats
 // by the composer (in a portal, so the sideways-scrolling control row on a phone can't clip it).
-export function ModelMenu({ agent, value, lists, agents = [agent], onPick, label, trigger, header }: Props) {
+export function ModelMenu({ agent, value, lists, agents = [agent], disabledAgents = {}, onPick, label, trigger, header }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number; max: number } | null>(null);
@@ -65,7 +68,7 @@ export function ModelMenu({ agent, value, lists, agents = [agent], onPick, label
           const text = `${m} ${PROVIDER_NAME[providerOf(m, a)]} ${AGENT_NAME[a]}`.toLowerCase();
           return needles.every((w) => text.includes(w));
         };
-        return { agent: a, models: [...(needles.length ? [] : [""]), ...all.filter(hit)] };
+        return { agent: a, models: [...all.filter(hit), ...(needles.length ? [] : [""])] };
       });
   const none = groups.every((g) => !g.models.length);
   const known = groups.some((g) => g.models.some((m) => m === typed || shortModel(m) === typed));
@@ -105,10 +108,11 @@ export function ModelMenu({ agent, value, lists, agents = [agent], onPick, label
     close();
     button.current?.focus();
   };
+  const isDisabled = (a: AgentId) => Boolean(disabledAgents[a]);
   // Up and down walk the list, from the search box too.
   const walk = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const rows = [...(panel.current?.querySelectorAll<HTMLButtonElement>("[data-model]") ?? [])];
+    const rows = [...(panel.current?.querySelectorAll<HTMLButtonElement>("[data-model]:not(:disabled)") ?? [])];
     if (!rows.length) return;
     e.preventDefault();
     const i = rows.indexOf(document.activeElement as HTMLButtonElement);
@@ -122,14 +126,14 @@ export function ModelMenu({ agent, value, lists, agents = [agent], onPick, label
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={label ?? `Model for ${AGENT_NAME[agent]}: ${value || "default"}`}
+        aria-label={label ?? `Model for ${AGENT_NAME[agent]}: ${value || "automatic"}`}
         onClick={() => (open ? close() : setOpen(true))}
-        className={trigger ? "shrink-0 rounded-[14px] text-left transition-transform active:scale-[0.98]" : "flex min-h-8 max-w-[44vw] shrink-0 items-center gap-1.5 rounded-full bg-black/25 pr-2 pl-2.5 text-[12px] text-silk-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] transition-colors hover:text-silk sm:max-w-[200px]"}
+        className={trigger ? "shrink-0 rounded-[14px] text-left transition-transform active:scale-[0.98]" : "flex min-h-8 max-w-[44vw] shrink-0 items-center gap-1.5 rounded-full bg-black/25 pr-2 pl-2.5 text-[12px] text-silk-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] transition-colors hover:text-silk sm:max-w-[220px]"}
       >
         {trigger ?? (
           <>
             <ProviderLogo provider={providerOf(value, agent)} className="h-3.5 w-3.5 text-silk" />
-            <span className="truncate font-mono">{value ? shortModel(value) : "default"}</span>
+            <span className={cx("truncate", value ? "font-mono text-silk" : "text-silk-2")}>{value ? shortModel(value) : "Choose model"}</span>
             <ChevronDown className="h-3 w-3 shrink-0 text-silk-3" aria-hidden />
           </>
         )}
@@ -144,34 +148,42 @@ export function ModelMenu({ agent, value, lists, agents = [agent], onPick, label
               onSubmit={(e) => {
                 e.preventDefault();
                 e.stopPropagation(); // the portal still bubbles to the composer's form in React
-                const first = groups.find((g) => g.models.length);
+                const first = groups.find((g) => !isDisabled(g.agent) && g.models.length);
                 if (typed && first) pick(first.agent, first.models[0]);
-                else if (typed && !/\s/.test(typed)) pick(agent, typed);
+                else if (typed && !/\s/.test(typed) && !isDisabled(agent)) pick(agent, typed);
               }}
             >
               <Search className="h-3.5 w-3.5 shrink-0 text-silk-3" aria-hidden />
               <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus={!onPhone} aria-label="Find a model" placeholder="Find a model or its maker" spellCheck={false} autoCapitalize="off" className="min-h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-silk-3" />
             </form>
             <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {groups.map((g) =>
-                g.models.length === 0 ? null : (
+              {groups.map((g) => {
+                if (g.models.length === 0) return null;
+                const reason = disabledAgents[g.agent];
+                const off = Boolean(reason);
+                return (
                   <section key={g.agent} aria-label={AGENT_NAME[g.agent]}>
-                    {agents.length > 1 && <h3 className="silk px-2.5 pt-2 pb-1">{AGENT_NAME[g.agent]}</h3>}
+                    {agents.length > 1 && (
+                      <h3 className="silk flex items-center justify-between px-2.5 pt-2 pb-1">
+                        <span>{AGENT_NAME[g.agent]}</span>
+                        {reason && <span className="text-[11px] font-normal text-silk-3">{reason}</span>}
+                      </h3>
+                    )}
                     <ul>
                       {g.models.map((m) => {
                         const p = providerOf(m, g.agent);
                         const on = g.agent === agent && m === value;
                         return (
                           <li key={m || "default"} className="[contain-intrinsic-size:auto_52px] [content-visibility:auto]">
-                            <button type="button" data-model aria-pressed={on} onClick={() => pick(g.agent, m)} className="flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:bg-white/[0.07] focus-visible:outline-offset-[-2px]">
+                            <button type="button" data-model disabled={off} aria-pressed={on} onClick={() => pick(g.agent, m)} className="flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:bg-white/[0.07] focus-visible:outline-offset-[-2px] disabled:opacity-40 disabled:hover:bg-transparent">
                               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[9px] bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
                                 <ProviderLogo provider={p} className="h-4 w-4 text-silk" />
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate font-mono text-[12.5px] text-silk">{m ? shortModel(m).replace(FREE, "") : "Default"}</span>
-                                <span className="block truncate text-[11.5px] text-silk-3">{m ? PROVIDER_NAME[p] : `Whatever ${AGENT_NAME[g.agent]} picks`}</span>
+                                <span className="block truncate font-mono text-[12.5px] text-silk">{m ? shortModel(m).replace(FREE, "") : "Automatic"}</span>
+                                <span className="block truncate text-[12px] text-silk-3">{m ? PROVIDER_NAME[p] : `Let ${AGENT_NAME[g.agent]} choose`}</span>
                               </span>
-                              {FREE.test(m) && <span className="shrink-0 rounded-full bg-white/[0.07] px-2 py-0.5 text-[10.5px] text-silk-2">free</span>}
+                              {FREE.test(m) && <span className="shrink-0 rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] text-silk-2">free</span>}
                               {on && <Check className="h-4 w-4 shrink-0 text-dawn" aria-hidden />}
                             </button>
                           </li>
@@ -179,10 +191,10 @@ export function ModelMenu({ agent, value, lists, agents = [agent], onPick, label
                       })}
                     </ul>
                   </section>
-                ),
-              )}
+                );
+              })}
               {/* A model too new for the list still works by its id. */}
-              {typed && !known && !/\s/.test(typed) && (
+              {typed && !known && !/\s/.test(typed) && !isDisabled(agent) && (
                 <button type="button" data-model onClick={() => pick(agent, typed)} className="flex w-full items-center gap-2 rounded-[12px] px-2.5 py-2.5 text-left text-[13px] text-silk-2 hover:bg-white/[0.07]">
                   Use <span className="truncate font-mono text-[12.5px] text-silk">{typed}</span>
                   <span className="shrink-0">with {AGENT_NAME[agent]}</span>

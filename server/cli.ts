@@ -44,8 +44,8 @@ reverlo handoff [--agent claude|codex] [--to <computer>]
     --to sends it on to a connected computer (your server), to continue there with the laptop off.
 
 reverlo sync
-    Copies your Claude Code, Codex and OpenCode setup to your connected server now: skills, agents,
-    commands, CLAUDE.md / AGENTS.md, settings and hooks, MCP servers with their keys, and plugins.
+    Copies your Claude Code, Codex, Gemini CLI and OpenCode setup to your connected server now: skills, agents,
+    commands, CLAUDE.md / AGENTS.md / GEMINI.md, settings and hooks, MCP servers with their keys, and plugins.
     Reverlo also does this on its own after you change them, and once an hour.`);
   process.exit(0);
 }
@@ -85,7 +85,7 @@ async function syncCmd() {
       continue;
     }
     const c = r.report!.counts;
-    console.log(`\n  ${name}: up to date (${r.sent} of ${r.report!.files} files sent).\n  ${c.claudeSkills} Claude skills, ${c.codexSkills} Codex skills, ${c.sharedSkills + c.opencodeSkills} other skills, ${c.plugins} plugins, ${c.mcp} MCP servers, ${c.hooks} hooks.`);
+    console.log(`\n  ${name}: up to date (${r.sent} of ${r.report!.files} files sent).\n  ${c.claudeSkills} Claude skills, ${c.codexSkills} Codex skills, ${(c.geminiSkills ?? 0) + c.sharedSkills + c.opencodeSkills} other skills, ${c.plugins} plugins, ${c.mcp} MCP servers, ${c.hooks} hooks.`);
     if (r.report!.skipped.length) console.log(`  Left out (Windows-only or too big): ${r.report!.skipped.length}. ${r.report!.skipped.slice(0, 4).map((x) => x.what).join("; ")}${r.report!.skipped.length > 4 ? "…" : ""}`);
     if (r.report!.envDirs.length) console.log(`  Rebuild these on the server (their packages stay on this computer): ${r.report!.envDirs.join(", ")}`);
   }

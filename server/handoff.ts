@@ -4,7 +4,7 @@ import path from "node:path";
 import { briefing, chatFile, claudeDir, codexDir } from "./chats.js";
 import * as git from "./git.js";
 import { isRunning } from "./sessions.js";
-import { home, newId, readPeers, readSession, rememberProject, saveSession, writePeers, type AgentId, type Mode, type Peer, type Session, type Turn } from "./store.js";
+import { AGENTS, home, newId, readPeers, readSession, rememberProject, saveSession, writePeers, type AgentId, type Mode, type Peer, type Session, type Turn } from "./store.js";
 
 // Handing a session to another computer that runs Reverlo: a server that stays on, so the chat keeps going
 // when your laptop is off. What travels:
@@ -78,9 +78,9 @@ function check(p: any): Package {
     typeof p.from === "string" &&
     typeof p.project?.name === "string" &&
     typeof p.session?.title === "string" &&
-    (p.session.agent === "claude" || p.session.agent === "codex") &&
+    AGENTS.includes(p.session?.agent) &&
     Array.isArray(p.session.turns) &&
-    (p.agentId === null || /^[0-9a-f-]{36}$/i.test(p.agentId)) &&
+    (p.agentId === null || /^[A-Za-z0-9_-]{6,64}$/.test(p.agentId)) &&
     (p.agentFile === null || (typeof p.agentFile?.text === "string" && /^[\w.-]+\.jsonl$/.test(p.agentFile.name))) &&
     (p.bundle === null || (/^refs\/kuvend\/handoff\/s[a-z0-9]+\/\d+$/.test(p.bundle?.ref) && /^[0-9a-f]{40}$/.test(p.bundle.sha) && typeof p.bundle.data === "string"));
   if (!ok) throw new Error("That isn't a Reverlo handoff.");

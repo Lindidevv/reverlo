@@ -16,6 +16,7 @@ const BUILTIN: Record<AgentId, Command[]> = {
     { name: "goal", description: "Set the goal Claude keeps working toward", kind: "builtin" },
   ],
   codex: [{ name: "review", description: "Codex reviews the uncommitted changes (or: /review --base main)", kind: "builtin" }],
+  gemini: [{ name: "compress", description: "Summarize the conversation so far to free up context", kind: "builtin" }],
   opencode: [],
 };
 
@@ -109,19 +110,21 @@ function claudeCommands(home: string): Command[] {
   return [...skills(path.join(home, ".claude", "skills")), ...commands(path.join(home, ".claude", "commands")), ...plugins].filter((c) => !off.has(c.name));
 }
 
+const OWN_COMMANDS: Record<AgentId, (home: string) => Command[]> = {
+  claude: claudeCommands,
+  codex: (home) => [...skills(path.join(home, ".codex", "skills")), ...skills(path.join(home, ".agents", "skills")), ...commands(path.join(home, ".codex", "prompts"), "prompts:")],
+  gemini: (home) => [...skills(path.join(home, ".gemini", "skills")), ...skills(path.join(home, ".agents", "skills")), ...commands(path.join(home, ".gemini", "commands"))],
+  opencode: (home) => [
+    ...skills(path.join(home, ".config", "opencode", "skills")),
+    ...skills(path.join(home, ".agents", "skills")),
+    ...skills(path.join(home, ".claude", "skills")),
+    ...commands(path.join(home, ".config", "opencode", "command")),
+    ...commands(path.join(home, ".config", "opencode", "commands")),
+  ],
+};
+
 export function listCommands(agent: AgentId, home = os.homedir()): Command[] {
-  const own =
-    agent === "claude"
-      ? claudeCommands(home)
-      : agent === "codex"
-        ? [...skills(path.join(home, ".codex", "skills")), ...skills(path.join(home, ".agents", "skills")), ...commands(path.join(home, ".codex", "prompts"), "prompts:")]
-        : [
-            ...skills(path.join(home, ".config", "opencode", "skills")),
-            ...skills(path.join(home, ".agents", "skills")),
-            ...skills(path.join(home, ".claude", "skills")),
-            ...commands(path.join(home, ".config", "opencode", "command")),
-            ...commands(path.join(home, ".config", "opencode", "commands")),
-          ];
+  const own = OWN_COMMANDS[agent](home);
   // Built-ins Claude Code reported on its last run (from its start-up event), after the described ones.
   const reported: Command[] = agent === "claude" ? claudeSlash.map((name) => ({ name, description: "", kind: "builtin" as const })) : [];
   const seen = new Set<string>();

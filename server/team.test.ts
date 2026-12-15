@@ -40,6 +40,10 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
       say({ type: "thread.started", thread_id: "x-" + model });
       if (reply.fail) say({ type: "turn.failed", error: { message: reply.fail } });
       else { say({ type: "item.completed", item: { type: "agent_message", text } }); say({ type: "turn.completed" }); }
+    } else if (agent === "gemini") {
+      say({ type: "init", session_id: "g-" + model });
+      if (reply.fail) say({ type: "result", status: "error", error: { message: reply.fail } });
+      else { say({ type: "message", role: "assistant", content: text, delta: true }); say({ type: "result", status: "success", stats: { input_tokens: 100, output_tokens: 20, cached: 10 } }); }
     } else {
       if (reply.fail) say({ type: "error", error: { message: reply.fail } });
       else say({ type: "text", sessionID: "o-" + model, part: { text } });
@@ -238,7 +242,132 @@ test("the send route starts a crew or a council, and refuses a team that can't w
     assert.equal(ok.status, 200);
     assert.equal(ok.data.kind, "crew");
     assert.equal((await finished(s.id)).status, "done");
+
+    // Directed crew via HTTP works even when the shared prompt is empty.
+    script({ lead: [{ text: "Both features look good." }], gpt: [{ text: "auth done", write: { "auth.js": "1" } }], gem: [{ text: "theme done", write: { "theme.js": "1" } }] });
+    const directed = await post({
+      prompt: "",
+      team: {
+        kind: "crew",
+        seats: [
+          { agent: "claude", model: "lead" },
+          { agent: "codex", model: "gpt", task: "Build auth login in auth.js" },
+          { agent: "gemini", model: "gem", task: "Build dark mode in theme.js" },
+        ],
+      },
+    });
+    assert.equal(directed.status, 200);
+    const dt = await finished(s.id);
+    assert.equal(dt.status, "done");
+    assert.deepEqual(dt.crew!.steps.map((x) => [x.seat, x.directed, x.status]), [[1, true, "done"], [2, true, "done"]]);
   } finally {
     app.close();
   }
+});
+
+test("a directed crew sends each agent straight to its own separate feature in parallel, then the lead checks the lot", async () => {
+  const { dir, s } = await chat();
+  script({
+    lead: [{ text: "Auth and theme work together cleanly." }],
+    gpt: [{ text: "built auth", write: { "auth.js": "export const auth = 1;\n" }, ms: 400 }],
+    gem: [{ text: "built theme", write: { "theme.js": "export const theme = 'dark';\n" }, ms: 400 }],
+  });
+  await team.startCrew(s.id, {
+    prompt: "",
+    seats: [
+      { agent: "claude", model: "lead" },
+      { agent: "codex", model: "gpt", task: "Build user login flow in auth.js" },
+      { agent: "gemini", model: "gem", task: "Build dark mode toggle in theme.js" },
+    ],
+  });
+  const t = await finished(s.id);
+  assert.equal(t.status, "done");
+  assert.deepEqual(t.crew!.steps.map((x) => [x.seat, x.directed, x.status]), [[1, true, "done"], [2, true, "done"]]);
+  assert.deepEqual(t.files!.map((f) => f.path).sort(), ["auth.js", "theme.js"]);
+  assert.match(t.prompt, /Build user login flow/);
+  assert.match(t.prompt, /Build dark mode toggle/);
+
+  const c = calls();
+  assert.equal(c.filter((x) => x.model === "lead").length, 1, "lead skips planning and only checks the combined work");
+  const authCall = c.find((x) => x.model === "gpt")!;
+  const themeCall = c.find((x) => x.model === "gem")!;
+  assert.equal(themeCall.agent, "gemini");
+  assert.ok(authCall.start < themeCall.end && themeCall.start < authCall.end, "separate features build in parallel");
+  assert.match(authCall.input, /Build user login flow in auth\.js/);
+  assert.match(authCall.input, /Build dark mode toggle in theme\.js/, "each agent sees what the other is building so it leaves it alone");
+  assert.match(themeCall.input, /Build dark mode toggle in theme\.js/);
+  assert.match(themeCall.input, /Build user login flow in auth\.js/);
+  const leadCheck = c.find((x) => x.model === "lead")!.input;
+  assert.match(leadCheck, /built theme/, "lead reads every worker report");
+  assert.match(leadCheck, /"tasks":\[/, "lead still gets the follow-up plan schema even when planning was skipped");
+  assert.match(leadCheck, /Build user login flow in auth\.js/, "lead checks against the directed features");
+
+  await sessions.undo(s.id, t.id);
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => /auth|theme/.test(f)), [], "one undo takes back all separate features");
+});
+
+test("a mixed crew runs directed workers on their exact features alongside lead-planned work for undirected workers", async () => {
+  const { s } = await chat();
+  script({
+    lead: [
+      { text: { tasks: [{ id: "smoke", title: "Add smoke test", worker: 1, brief: "write smoke.test.js", files: ["smoke.test.js"] }] } },
+      { text: "Billing and smoke test are in place." },
+    ],
+    gem: [{ text: "billing built", write: { "billing.js": "export const bill = 1;\n" }, ms: 350 }],
+    deep: [{ text: "smoke test written", write: { "smoke.test.js": "test();\n" }, ms: 350 }],
+  });
+  await team.startCrew(s.id, {
+    prompt: "Also add smoke tests for the app",
+    seats: [
+      { agent: "claude", model: "lead" },
+      { agent: "gemini", model: "gem", task: "Build billing widget in billing.js" },
+      { agent: "opencode", model: "deep", role: "tests" },
+    ],
+  });
+  const t = await finished(s.id);
+  assert.equal(t.status, "done");
+  assert.deepEqual(t.crew!.steps.map((x) => [x.seat, !!x.directed, x.status]), [[1, true, "done"], [2, false, "done"]]);
+  const c = calls();
+  const planCall = c.filter((x) => x.model === "lead")[0];
+  assert.match(planCall.input, /Build billing widget in billing\.js/, "lead is told what directed workers are already building");
+  const gemCall = c.find((x) => x.model === "gem")!;
+  const ocCall = c.find((x) => x.model === "deep")!;
+  assert.ok(gemCall.start < ocCall.end && ocCall.start < gemCall.end, "directed and planned workers run side by side");
+});
+
+test("a council with a Gemini seat argues in read-only mode and reaches a verdict", async () => {
+  const { s } = await chat();
+  script({
+    gpt: [say("Use SQLite")],
+    gem: [say("Use SQLite", 0.85)],
+    chair: [ruling(95, false, [10, 15]), { text: { decision: "Use SQLite", why: "Both agree", next: ["create db"], dissent: [], confidence: 0.9 } }],
+  });
+  await team.startCouncil(s.id, {
+    prompt: "Which DB?",
+    seats: [
+      { agent: "claude", model: "chair" },
+      { agent: "codex", model: "gpt" },
+      { agent: "gemini", model: "gem" },
+    ],
+    rounds: 2,
+  });
+  const t = await finished(s.id);
+  assert.equal(t.status, "done");
+  assert.equal(t.room!.verdict!.decision, "Use SQLite");
+  const gemCall = calls().find((x) => x.model === "gem")!;
+  assert.equal(gemCall.agent, "gemini");
+  assert.ok(gemCall.args.includes("plan"), "Gemini runs read-only in a council");
+});
+
+test("solo send passes the exact Gemini model picked for that task instead of falling back to automatic default", async () => {
+  const { s } = await chat();
+  script({ "gemini-4-neon-high": [{ text: "Built with Neon High" }], "gemini-4-carbon-low": [{ text: "Checked with Carbon Low" }] });
+  await sessions.send(s.id, { prompt: "Build feature A", agent: "gemini", model: "gemini-4-neon-high" });
+  const t1 = await finished(s.id);
+  assert.equal(t1.status, "done");
+  await sessions.send(s.id, { prompt: "Review feature A", agent: "gemini", model: "gemini-4-carbon-low" });
+  const t2 = await finished(s.id);
+  assert.equal(t2.status, "done");
+  const c = calls();
+  assert.deepEqual(c.map((x) => [x.agent, x.model]), [["gemini", "gemini-4-neon-high"], ["gemini", "gemini-4-carbon-low"]]);
 });

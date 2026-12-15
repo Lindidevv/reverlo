@@ -1,7 +1,7 @@
 import { ExternalLink, LoaderCircle, Server, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { encode } from "uqr";
-import { api, type AppState, type PairCode, type Peer, type RemoteStatus } from "./api";
+import { api, onPhone, type AppState, type PairCode, type Peer, type RemoteStatus } from "./api";
 import { CopyLine } from "./Launch";
 import { AgentDot, ago, Button, Led, Sheet } from "./ui";
 
@@ -215,6 +215,26 @@ function PeerCard({ peer, onRemoved, onError }: { peer: Peer; onRemoved: () => v
         </span>
         {state === null ? <LoaderCircle className="h-3.5 w-3.5 animate-spin text-silk-3" aria-label="Checking" /> : <Led color={state === "down" ? "var(--color-clip)" : "var(--color-go)"} label={state === "down" ? "Not reachable" : "Online"} />}
       </div>
+      {!onPhone && peer.role === "server" && (
+        <label className="flex flex-col gap-2 text-[13px]">
+          Sync active Claude Code and Codex chats
+          <select className="rounded-lg bg-black/40 p-2 text-silk" disabled={!!busy} value={peer.externalChats ?? "off"}
+            onChange={async e => {
+              setBusy("sync");
+              try {
+                await api(`/api/peers/${peer.id}/external-chats`, { body: { mode: e.target.value } });
+                onRemoved();
+              } catch (err) {
+                onError(err instanceof Error ? err.message : String(err));
+              } finally { setBusy(""); }
+            }}>
+            <option value="off">Off</option>
+            <option value="history">Chat history only</option>
+            <option value="project">Chat history and Git project files</option>
+          </select>
+          <span className="text-silk-3">Includes external chats active in the last 24 hours. Logs and uncommitted files can contain private data. Turning this off leaves existing copies on the server.</span>
+        </label>
+      )}
       {state === "down" && <p className="text-[12.5px] text-silk-3">Not reachable right now. Is Reverlo running there, and is this computer on Tailscale?</p>}
       {state && state !== "down" && state.sessions.length > 0 && (
         <ul className="flex flex-col">
@@ -320,7 +340,7 @@ export function ServerPanel({ onClose }: { onClose: () => void; onOpen?: (id: st
   );
 }
 
-type SyncReport = { at: string; files: number; counts: Record<"claudeSkills" | "codexSkills" | "opencodeSkills" | "sharedSkills" | "plugins" | "mcp" | "hooks", number>; skipped: { what: string; why: string }[]; envDirs: string[] };
+type SyncReport = { at: string; files: number; counts: Record<"claudeSkills" | "codexSkills" | "geminiSkills" | "opencodeSkills" | "sharedSkills" | "plugins" | "mcp" | "hooks", number>; skipped: { what: string; why: string }[]; envDirs: string[] };
 type PushStatus = { at: string; ok: boolean; sent?: number; error?: string; report?: SyncReport };
 
 // Your skills, MCP servers, hooks and CLAUDE.md on the server: when they were last copied, and what
@@ -339,7 +359,7 @@ function SetupSync({ servers }: { servers: Peer[] }) {
   const sum = (r: SyncReport) => {
     const c = r?.counts ?? ({} as Partial<SyncReport["counts"]>);
     const n = (k: keyof SyncReport["counts"]) => c[k] ?? 0;
-    return `${n("claudeSkills") + n("codexSkills") + n("opencodeSkills") + n("sharedSkills")} skills · ${n("plugins")} plugins · ${n("mcp")} MCP · ${n("hooks")} hooks`;
+    return `${n("claudeSkills") + n("codexSkills") + n("geminiSkills") + n("opencodeSkills") + n("sharedSkills")} skills · ${n("plugins")} plugins · ${n("mcp")} MCP · ${n("hooks")} hooks`;
   };
   async function copyNow() {
     setBusy(true);

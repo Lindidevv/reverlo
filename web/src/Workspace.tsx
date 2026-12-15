@@ -43,6 +43,7 @@ export function Workspace({ id, remote, state, onHome, refreshState, onNav, onRu
   const [sending, setSending] = useState(false);
   const [shown, setShown] = useState(WINDOW);
   const { chosen, lists, council: councilUrl, save: saveModel } = useModels(setActionError);
+  const [taskModels, setTaskModels] = useState<Partial<Record<AgentId, string>>>({});
   const team = useTeam(state);
   const [hint, setHint] = useState(() => {
     try {
@@ -66,6 +67,7 @@ export function Workspace({ id, remote, state, onHome, refreshState, onNav, onRu
     if (session) {
       setAgent(session.agent);
       setMode(session.mode);
+      setTaskModels(session.model ? { [session.agent]: session.model } : {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.id]);
@@ -106,21 +108,29 @@ export function Workspace({ id, remote, state, onHome, refreshState, onNav, onRu
     refreshState();
   }
 
+  const activeModel = taskModels[agent] ?? chosen[agent] ?? "";
+  const pickTaskModel = (a: AgentId, m: string) => {
+    setTaskModels((prev) => ({ ...prev, [a]: m }));
+    saveModel(a, m);
+  };
   const send = (prompt: string, allow?: string[]) =>
     act("send", async () => {
-      await api(`/api/sessions/${id}/send`, { body: { prompt, agent, mode, allow } });
+      await api(`/api/sessions/${id}/send`, { body: { prompt, agent, mode, model: activeModel, allow } });
       setText("");
       void reload();
     });
   // What's typed goes to whoever is chosen: one agent, the crew, or the council.
+  const canSend = !!text.trim() || (team.who === "crew" && team.hasDirected);
   const submit = () => {
-    if (!text.trim() || running || busy === "send") return;
+    if (!canSend || running || busy === "send") return;
     if (!team.body) return void send(text);
     void act("send", async () => {
       await api(`/api/sessions/${id}/send`, { body: { prompt: text, mode, team: team.body } });
       setText("");
-      if (team.who === "crew") setAgent(team.seats[0].agent); // the lead carries the chat on
-      else team.setWho("solo"); // a council is called for one question
+      if (team.who === "crew") {
+        team.clearTasks();
+        setAgent(team.seats[0].agent); // the lead carries the chat on
+      } else team.setWho("solo"); // a council is called for one question
       void reload();
     });
   };
@@ -387,7 +397,7 @@ export function Workspace({ id, remote, state, onHome, refreshState, onNav, onRu
                   }
                 }}
                 rows={Math.min(8, Math.max(1, text.split("\n").length))}
-                placeholder={running ? `${working} Type your next message.` : team.who === "crew" ? "What should the crew build?" : team.who === "council" ? "What should they settle?" : `Reply to ${AGENT_NAME[agent]}…`}
+                placeholder={running ? `${working} Type your next message.` : team.who === "crew" ? (team.hasDirected ? "Optional shared notes for the whole crew…" : "What should the crew build? Or direct each agent above.") : team.who === "council" ? "What should they settle?" : `Reply to ${AGENT_NAME[agent]}…`}
                 className="block max-h-[40dvh] w-full resize-none bg-transparent px-5 pt-4 pb-1 text-[16px] leading-relaxed outline-none placeholder:text-silk-3"
               />
               <div className="flex items-center gap-2 px-2.5 pb-2.5">
@@ -403,14 +413,14 @@ export function Workspace({ id, remote, state, onHome, refreshState, onNav, onRu
                   ))}
                 </div>}
                 {team.who === "council" ? <Rounds team={team} /> : <ModeSwitch value={mode} onChange={setMode} />}
-                {team.who === "solo" && <ModelMenu agent={agent} value={chosen[agent] ?? ""} lists={lists} onPick={saveModel} />}
+                {team.who === "solo" && <ModelMenu agent={agent} value={activeModel} lists={lists} onPick={pickTaskModel} />}
                 </div>
                 {running ? (
                   <button type="button" aria-label="Stop" onClick={() => void act("stop", () => api(`/api/sessions/${id}/stop`, { body: {} }))} className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.1] text-silk shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)] transition-transform active:scale-95">
                     <Square className="h-3.5 w-3.5 fill-current" />
                   </button>
                 ) : (
-                  <button type="submit" aria-label="Send" disabled={!text.trim() || busy === "send"} className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(180deg,#fff,#e9e4dc)] text-desk shadow-[0_6px_18px_-6px_rgb(246_211_168/0.6)] transition-[transform,opacity] active:scale-95 disabled:opacity-35">
+                  <button type="submit" aria-label="Send" disabled={!canSend || busy === "send"} className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(180deg,#fff,#e9e4dc)] text-desk shadow-[0_6px_18px_-6px_rgb(246_211_168/0.6)] transition-[transform,opacity] active:scale-95 disabled:opacity-35">
                     {busy === "send" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" />}
                   </button>
                 )}

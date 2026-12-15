@@ -304,3 +304,29 @@ test("handing a chat to another agent: one press, and it carries on from the cha
     delete process.env.KUVEND_FAKE_LOG;
   }
 });
+test("active external chats refresh in place, skip broad folders and stop after handoff", async () => {
+  const { captureActive } = await import("./mirror.js");
+  const { saveSession } = await import("./store.js");
+  const dir = project();
+  const id = "019f0000-0000-7000-8000-000000000777";
+  const unsafe = "11111111-aaaa-4bbb-8ccc-000000000778";
+  codexChat(dir, id);
+  claudeChat(os.homedir(), unsafe);
+  await captureActive();
+  const current = async () => (await chats.listChats()).find(c => c.id === id)!.session!;
+  const sid = await current();
+  assert.ok(sid);
+  assert.equal((await chats.listChats()).find(c => c.id === unsafe)?.session, null);
+  const file = chats.chatFile("codex", id)!;
+  const append = () => fs.appendFileSync(file, line({ timestamp: new Date().toISOString(), type:"event_msg", payload:{type:"user_message",message:"Continue on phone"} }));
+  append();
+  await captureActive();
+  assert.equal(await current(), sid);
+  const s = readSession(sid)!;
+  assert.equal(s.turns.length, 2);
+  s.sentTo = {peer:"p",name:"server",remoteId:sid,url:"",at:new Date().toISOString()};
+  saveSession(s);
+  append();
+  await captureActive();
+  assert.equal(readSession(sid)!.turns.length, 2);
+});

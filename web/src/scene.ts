@@ -12,9 +12,9 @@ export const TODS = ["morning", "afternoon", "evening", "night"] as const;
 export type Tod = (typeof TODS)[number];
 
 const IMG: Record<Tod, string> = { morning: "/scene/morning.jpg?v=1", afternoon: "/scene/afternoon.jpg?v=1", evening: "/scene/evening.jpg?v=1", night: "/scene/night.jpg?v=1" };
-const COLOR: Record<AgentId, string> = { claude: "#f2a54a", codex: "#6db6ff", opencode: "#b9a2ff" };
+const COLOR: Record<AgentId, string> = { claude: "#f2a54a", codex: "#6db6ff", gemini: "#6ee0cf", opencode: "#b9a2ff" };
 // Where each lantern's flame sits in the painting (fractions of width and height).
-const LANTERN: Record<AgentId, [number, number]> = { claude: [0.237, 0.768], codex: [0.3985, 0.768], opencode: [0.6395, 0.768] };
+const LANTERN: Record<AgentId, [number, number]> = { claude: [0.237, 0.768], codex: [0.3985, 0.768], gemini: [0.519, 0.768], opencode: [0.6395, 0.768] };
 const ASPECT = 1344 / 768;
 const FX = 0.44;
 const FY = 0.62;

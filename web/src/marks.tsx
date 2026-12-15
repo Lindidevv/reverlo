@@ -106,7 +106,7 @@ export function ProviderLogo({ provider, className, style, label }: { provider: 
   return <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" className={cx("h-4 w-4 shrink-0", className)} style={style} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} dangerouslySetInnerHTML={{ __html: PROVIDER_INNER[provider] }} />;
 }
 
-export const AGENT_PROVIDER: Record<AgentId, Provider> = { claude: "anthropic", codex: "openai", opencode: "opencode" };
+export const AGENT_PROVIDER: Record<AgentId, Provider> = { claude: "anthropic", codex: "openai", gemini: "google", opencode: "opencode" };
 export function AgentLogo({ agent, className, style }: { agent: AgentId; className?: string; style?: CSSProperties }) {
   return <ProviderLogo provider={AGENT_PROVIDER[agent]} className={className} style={style} />;
 }

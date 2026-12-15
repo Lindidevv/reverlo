@@ -1,8 +1,8 @@
 // The browser side of Reverlo's local API. The token arrives once in the URL fragment (#token=…), is kept
 // in this browser, and goes on every request; it never appears in server logs or referrers.
 
-export type AgentId = "claude" | "codex" | "opencode";
-export const AGENTS: AgentId[] = ["claude", "codex", "opencode"];
+export type AgentId = "claude" | "codex" | "gemini" | "opencode";
+export const AGENTS: AgentId[] = ["claude", "codex", "gemini", "opencode"];
 // How full the agent's context is after a turn, and its prompt cache (see server/store.ts).
 export type Usage = { context: number | null; window: number | null; cacheRead: number; cacheWrite: number; fresh: number; output: number; ttlSec: number | null };
 export type Mode = "plan" | "edit" | "full";
@@ -38,7 +38,7 @@ export type Turn = {
 
 // One place at the table: a CLI, the model it runs, and what it's there for. In a team the first seat leads
 // (a crew's lead, a council's chair) and the rest do the work or the arguing.
-export type Seat = { agent: AgentId; model?: string; role?: string };
+export type Seat = { agent: AgentId; model?: string; role?: string; task?: string };
 export type TeamKind = "crew" | "council";
 
 // A crew: the lead splits the request into steps, the others do them side by side, the lead checks the lot.
@@ -49,6 +49,7 @@ export type CrewStep = {
   brief: string;
   after: string[]; // steps that must finish first
   files: string[]; // what it plans to touch
+  directed?: boolean;
   status: "waiting" | "running" | "done" | "failed" | "skipped";
   startedAt?: string;
   endedAt?: string;
@@ -104,7 +105,7 @@ export type AppState = { agents: Record<AgentId, { installed: boolean; version?:
 // A Claude Code or Codex chat from the terminal (or their apps) on this computer.
 export type Chat = { agent: AgentId; id: string; cwd: string; title: string; last: string; updatedAt: string; size: number; here: boolean; session: string | null };
 // Another computer running Reverlo, usually a server that stays on.
-export type Peer = { id: string; name: string; url: string; addedAt: string; role: "server" | "laptop" };
+export type Peer = { id: string; name: string; url: string; addedAt: string; role: "server" | "laptop"; externalChats?: "history" | "project" };
 
 // While a chat on another computer is open (the laptop's, seen from the server's app), its calls go
 // through this machine: /api/peers/<id>/proxy/...
@@ -207,8 +208,8 @@ export function events(sessionId: string, onMessage: (m: LiveMessage) => void): 
   return () => es.close();
 }
 
-export const AGENT_NAME: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode" };
-export const AGENT_SHORT: Record<AgentId, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode" };
+export const AGENT_NAME: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI", opencode: "OpenCode" };
+export const AGENT_SHORT: Record<AgentId, string> = { claude: "Claude", codex: "Codex", gemini: "Gemini", opencode: "OpenCode" };
 export const MODE_INFO: Record<Mode, { label: string; hint: string }> = {
   plan: { label: "Plan", hint: "Looks and plans. Changes nothing." },
   edit: { label: "Edit", hint: "Changes files. Asks before running commands." },

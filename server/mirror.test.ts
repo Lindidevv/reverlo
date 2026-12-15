@@ -44,13 +44,23 @@ async function laptopChat() {
 test("the server keeps a copy of a laptop chat, and later trips send only what changed", async () => {
   env(LAPTOP);
   const { s, dir, folder, id } = await laptopChat();
+  fs.writeFileSync(path.join(dir, ".env.local"), "PRIVATE=true");
+  fs.writeFileSync(path.join(dir, "secret.key"), "private");
+  const history = await mirror.buildMirror(s.id, undefined, false);
+  assert.equal(history.pkg.bundle, null);
   const first = await mirror.buildMirror(s.id);
   assert.ok(first.pkg.bundle && first.pkg.bundle.base === null, "the first copy carries the whole tree");
 
+  const unchanged = await mirror.buildMirror(s.id, first.state);
+  assert.equal(unchanged.pkg.bundle, null, "same project needs no new Git bundle");
+  assert.equal(unchanged.state.sha, first.state.sha);
   env(SERVER);
   await mirror.applyMirror(JSON.parse(JSON.stringify(first.pkg)));
   const copy = store.readSession(s.id)!;
   assert.equal(copy.mirrorOf?.name, os.hostname());
+  assert.equal(copy.updatedAt, s.updatedAt);
+  assert.equal(fs.existsSync(path.join(copy.cwd, "secret.key")), false);
+  assert.equal(fs.existsSync(path.join(copy.cwd, ".env.local")), false);
   assert.equal(fs.readFileSync(path.join(copy.cwd, "app.js"), "utf8"), "v1\n");
   assert.equal(copy.agentSessions.claude, id);
 

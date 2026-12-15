@@ -189,7 +189,7 @@ route("POST", "/api/chats/import", async (req) => {
 });
 
 // ---------- another computer: a server that stays on ----------
-const peerView = () => readPeers().map(({ id, name, url, addedAt, role }) => ({ id, name, url, addedAt, role: role ?? "server" }));
+const peerView = () => readPeers().map(({ id, name, url, addedAt, role, externalChats }) => ({ id, name, url, addedAt, externalChats, role: role ?? "server" }));
 const bad = (e: unknown, status = 400) => new HttpError(status, e instanceof Error ? e.message : String(e));
 route("GET", "/api/peers", async () => ({ peers: peerView() }));
 route("POST", "/api/peers", async (req) => {
@@ -200,6 +200,17 @@ route("POST", "/api/peers", async (req) => {
   } catch (e) {
     throw bad(e);
   }
+  return { peers: peerView() };
+});
+route("POST", "/api/peers/(p[a-z0-9]+)/external-chats", async (req, m) => {
+  laptopOnly(req);
+  const { mode } = await body(req);
+  if (mode !== "off" && mode !== "history" && mode !== "project") throw new HttpError(400, "Choose a sync mode.");
+  const peers = readPeers();
+  const peer = peers.find(p => p.id === m[1] && p.role !== "laptop");
+  if (!peer) throw new HttpError(404, "Server not found.");
+  peer.externalChats = mode === "off" ? undefined : mode;
+  writePeers(peers);
   return { peers: peerView() };
 });
 route("DELETE", "/api/peers/(p[a-z0-9]+)", async (req, m) => {
@@ -464,7 +475,12 @@ function teamOf(v: unknown): Team | undefined {
     if (!agent) throw new HttpError(400, "One of the agents in this team isn't one Reverlo knows.");
     const model = str(x.model, 101).trim();
     if (model && !MODEL_RE.test(model)) throw new HttpError(400, "That doesn't look like a model name.");
-    return { agent, model: model || undefined, role: str(x.role, 200).replace(/\s+/g, " ").trim() || undefined };
+    return {
+      agent,
+      model: model || undefined,
+      role: str(x.role, 200).replace(/\s+/g, " ").trim() || undefined,
+      task: str(x.task, 4000).trim() || undefined,
+    };
   });
   if (t.kind === "crew" && seats.length < 2) throw new HttpError(400, "A crew needs a lead and at least one more agent.");
   if (t.kind === "council" && seats.length < 3) throw new HttpError(400, "A council needs a chair and at least two agents to argue.");
@@ -475,8 +491,11 @@ const sendTeam = (id: string, prompt: string, t: Team, mode?: Mode) => (t.kind =
 route("POST", "/api/sessions", async (req) => {
   const b = await body(req);
   const t = teamOf(b.team);
-  const s = await sessions.createSession({ project: folder(b.project), agent: agentOf(b.agent) ?? "claude", mode: modeOf(b.mode) ?? "edit", model: str(b.model, 100), title: str(b.title, 200), safeCopy: b.safeCopy === true });
-  if (t && str(b.prompt).trim()) await sendTeam(s.id, str(b.prompt), t);
+  const model = str(b.model, 101).trim();
+  if (model && !MODEL_RE.test(model)) throw new HttpError(400, "That doesn't look like a model name.");
+  const s = await sessions.createSession({ project: folder(b.project), agent: agentOf(b.agent) ?? "claude", mode: modeOf(b.mode) ?? "edit", model: model || undefined, title: str(b.title, 200), safeCopy: b.safeCopy === true });
+  const hasDirected = t?.kind === "crew" && t.seats.slice(1).some((x) => !!x.task);
+  if (t && (str(b.prompt).trim() || hasDirected)) await sendTeam(s.id, str(b.prompt), t);
   else if (str(b.prompt).trim()) await sessions.send(s.id, { prompt: str(b.prompt) });
   return readSession(s.id);
 });
@@ -499,8 +518,10 @@ route("POST", "/api/sessions/(s[a-z0-9]+)/send", async (req, m) => {
   const b = await body(req);
   const t = teamOf(b.team);
   if (t) return sendTeam(m[1], str(b.prompt), t, modeOf(b.mode));
+  const model = typeof b.model === "string" ? str(b.model, 101).trim() : undefined;
+  if (model && !MODEL_RE.test(model)) throw new HttpError(400, "That doesn't look like a model name.");
   const allow = Array.isArray(b.allow) ? b.allow.filter((x): x is string => typeof x === "string" && x.length < 400) : undefined;
-  return sessions.send(m[1], { prompt: str(b.prompt), agent: agentOf(b.agent), mode: modeOf(b.mode), model: typeof b.model === "string" ? str(b.model, 100) : undefined, allow });
+  return sessions.send(m[1], { prompt: str(b.prompt), agent: agentOf(b.agent), mode: modeOf(b.mode), model, allow });
 });
 
 // Hand the chat to another agent: it reads the chat so far and carries on with the task.

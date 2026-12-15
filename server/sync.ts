@@ -18,7 +18,7 @@ export type SyncReport = {
   at: string;
   files: number;
   bytes: number;
-  counts: { claudeSkills: number; codexSkills: number; opencodeSkills: number; sharedSkills: number; plugins: number; mcp: number; hooks: number };
+  counts: { claudeSkills: number; codexSkills: number; geminiSkills: number; opencodeSkills: number; sharedSkills: number; plugins: number; mcp: number; hooks: number };
   skipped: { what: string; why: string }[];
   envDirs: string[];
 };
@@ -33,6 +33,7 @@ const DIRS = [
   ".claude/skills", ".claude/agents", ".claude/commands", ".claude/rules", ".claude/output-styles", ".claude/hooks", ".claude/statusline",
   ".claude/plugins/cache", ".claude/plugins/marketplaces",
   ".codex/skills", ".codex/prompts", ".codex/rules", ".codex/scripts",
+  ".gemini/skills", ".gemini/commands",
   ".config/opencode/skills", ".config/opencode/plugins", ".config/opencode/agent", ".config/opencode/agents", ".config/opencode/command", ".config/opencode/commands",
   ".agents/skills",
 ];
@@ -40,11 +41,12 @@ const MCP = ".claude.json#mcpServers"; // only the mcpServers key of ~/.claude.j
 const FILES = [
   ".claude/CLAUDE.md", ".claude/settings.json", MCP, ".claude/plugins/installed_plugins.json", ".claude/plugins/known_marketplaces.json", ".claude/plugins/blocklist.json",
   ".codex/AGENTS.md", ".codex/config.toml", ".codex/hooks.json",
+  ".gemini/GEMINI.md", ".gemini/settings.json",
   ".config/opencode/opencode.json", ".config/opencode/opencode.jsonc", ".config/opencode/AGENTS.md",
   "CLAUDE.md", "AGENTS.md", // the home folder's own: rules for every project under it
 ];
-const SECRET = new Set([".claude/settings.json", MCP, ".codex/config.toml", ".config/opencode/opencode.json", ".config/opencode/opencode.jsonc"]);
-const NEVER = new Set([".credentials.json", "auth.json"]);
+const SECRET = new Set([".claude/settings.json", MCP, ".codex/config.toml", ".gemini/settings.json", ".config/opencode/opencode.json", ".config/opencode/opencode.jsonc"]);
+const NEVER = new Set([".credentials.json", "auth.json", "oauth_creds.json", "google_accounts.json"]);
 const ENV_DIRS = new Set(["node_modules", ".venv", "venv", "ms-playwright"]);
 // `.system`: the skills Codex ships and rewrites itself; the server's Codex installs its own.
 const SKIP_DIRS = new Set([".git", "__pycache__", ".cache", ".pytest_cache", ".mypy_cache", ".system"]);
@@ -160,13 +162,22 @@ function codexToml(text: string, map: (s: string) => string, skipped: SyncReport
   return { text: out.join("\n"), mcp };
 }
 
+function filterMcpServers(raw: any, label: string, skipped: SyncReport["skipped"]): { servers: Record<string, any>; kept: number } {
+  const servers: Record<string, any> = {};
+  for (const [name, v] of Object.entries<any>(raw ?? {})) {
+    if (winOnly(v?.command)) skipped.push({ what: `${label} MCP ${name}`, why: "runs a Windows program" });
+    else servers[name] = v;
+  }
+  return { servers, kept: Object.keys(servers).length };
+}
+
 // Everything to send from `src` (this home), shaped for a server whose home is `dest`.
 export function collect(src: string, dest: string): Bundle {
   const map = homeMapper(src, dest);
   const files: Bundle["files"] = new Map();
   const skipped: SyncReport["skipped"] = [];
   const envDirs = new Set<string>();
-  const counts = { claudeSkills: 0, codexSkills: 0, opencodeSkills: 0, sharedSkills: 0, plugins: 0, mcp: 0, hooks: 0 };
+  const counts = { claudeSkills: 0, codexSkills: 0, geminiSkills: 0, opencodeSkills: 0, sharedSkills: 0, plugins: 0, mcp: 0, hooks: 0 };
   const put = (rel: string, data: Buffer | string) => {
     const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
     files.set(rel, { data: buf, size: buf.length, mtimeMs: 0, secret: SECRET.has(rel) });
@@ -225,7 +236,7 @@ export function collect(src: string, dest: string): Bundle {
     }
     if (typeof j === "object") use(j);
   };
-  for (const rel of [".claude/CLAUDE.md", ".codex/AGENTS.md", ".config/opencode/AGENTS.md", ".claude/plugins/blocklist.json"]) if (exists(rel)) put(rel, fs.readFileSync(path.join(src, rel)));
+  for (const rel of [".claude/CLAUDE.md", ".codex/AGENTS.md", ".gemini/GEMINI.md", ".config/opencode/AGENTS.md", ".claude/plugins/blocklist.json"]) if (exists(rel)) put(rel, fs.readFileSync(path.join(src, rel)));
   // The home folder's rules apply to every project under it, on the server too. They often describe the
   // laptop itself (its OS, its shell), so the copy says where it now is.
   for (const rel of ["CLAUDE.md", "AGENTS.md"])
@@ -245,13 +256,9 @@ export function collect(src: string, dest: string): Bundle {
     put(".claude/settings.json", JSON.stringify(mapStrings(s, map), null, 2));
   });
   json(".claude.json", (cj) => {
-    const servers: Record<string, any> = {};
-    for (const [name, v] of Object.entries<any>(cj.mcpServers ?? {})) {
-      if (winOnly(v?.command)) skipped.push({ what: `Claude MCP ${name}`, why: "runs a Windows program" });
-      else servers[name] = v;
-    }
-    counts.mcp += Object.keys(servers).length;
-    put(MCP, JSON.stringify(mapStrings(servers, map), null, 2));
+    const f = filterMcpServers(cj.mcpServers, "Claude", skipped);
+    counts.mcp += f.kept;
+    put(MCP, JSON.stringify(mapStrings(f.servers, map), null, 2));
   });
   for (const rel of [".claude/plugins/installed_plugins.json", ".claude/plugins/known_marketplaces.json"])
     json(rel, (j) => {
@@ -267,6 +274,19 @@ export function collect(src: string, dest: string): Bundle {
     const f = filterHooks(j.hooks, "Codex ", skipped);
     counts.hooks += f.kept;
     put(".codex/hooks.json", JSON.stringify(mapStrings({ ...j, hooks: f.hooks }, map), null, 2));
+  });
+  json(".gemini/settings.json", (j) => {
+    if (j.hooks) {
+      const f = filterHooks(j.hooks, "Gemini ", skipped);
+      j.hooks = f.hooks;
+      counts.hooks += f.kept;
+    }
+    if (j.mcpServers && typeof j.mcpServers === "object") {
+      const f = filterMcpServers(j.mcpServers, "Gemini", skipped);
+      counts.mcp += f.kept;
+      j.mcpServers = f.servers;
+    }
+    put(".gemini/settings.json", JSON.stringify(mapStrings(j, map), null, 2));
   });
   for (const rel of [".config/opencode/opencode.json", ".config/opencode/opencode.jsonc"]) {
     if (!exists(rel)) continue;
@@ -289,6 +309,7 @@ export function collect(src: string, dest: string): Bundle {
   const skillsIn = (root: string) => new Set([...files.keys()].filter((p) => p.startsWith(`${root}/`) && p.endsWith("/SKILL.md")).map((p) => p.split("/").slice(0, root.split("/").length + 1).join("/"))).size;
   counts.claudeSkills = skillsIn(".claude/skills");
   counts.codexSkills = skillsIn(".codex/skills");
+  counts.geminiSkills = skillsIn(".gemini/skills");
   counts.opencodeSkills = skillsIn(".config/opencode/skills");
   counts.sharedSkills = skillsIn(".agents/skills");
   let bytes = 0;

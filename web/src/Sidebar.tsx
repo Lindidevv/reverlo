@@ -32,7 +32,7 @@ export async function openChat(c: Chat): Promise<string> {
 
 export type Sheet = "phone" | "server" | "settings" | null;
 
-const visible = (s: SessionSummary) => !(s.mirrorOf && (!s.mirrorOf.takenAt || s.sentTo));
+const visible = (s: SessionSummary) => !(s.mirrorOf && s.sentTo);
 
 // The button that opens the ledger: the mark, and how many chats are working right now.
 export function LedgerButton({ state, onClick, compact }: { state: AppState | null; onClick: () => void; compact?: boolean }) {

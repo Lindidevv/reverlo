@@ -11,6 +11,8 @@ import type { AgentId, Item, Mode, Usage } from "./store.js";
 // MCP server, hook and setting is the CLI's own.
 //   Claude Code: claude -p --output-format stream-json --verbose --include-partial-messages [--resume id]
 //   Codex:       codex exec --json [resume id] -   (the prompt comes on stdin)
+//   Gemini CLI:  gemini --output-format stream-json --approval-mode plan|auto_edit|yolo [-m model] [--resume id]   (prompt on stdin)
+//                or agy --input-format stream-json --output-format stream-json --mode plan|accept-edits|auto [--model model] [--conversation id]
 //   OpenCode:    opencode run --format json --agent build|plan -m <model> [--session id]   (prompt on stdin)
 
 export type AgentEvent =
@@ -45,7 +47,7 @@ export const clipBlock = (v: unknown, n = 4000) => {
 // What a tool call is about, in one line: the command, the file, the search.
 export function toolDetail(input: Record<string, unknown> | undefined): string {
   const i = input ?? {};
-  return clip(i.command ?? i.file_path ?? i.path ?? i.pattern ?? i.url ?? i.query ?? i.description ?? i.prompt ?? "");
+  return clip(i.command ?? i.CommandLine ?? i.file_path ?? i.Path ?? i.path ?? i.pattern ?? i.url ?? i.query ?? i.description ?? i.prompt ?? "");
 }
 
 // The exact permission rule that would have let a denied call through, for "Allow and continue".
@@ -60,6 +62,14 @@ const CODEX_MODE: Record<Mode, string[]> = {
   edit: ["-s", "workspace-write"],
   full: ["--dangerously-bypass-approvals-and-sandbox"],
 };
+const GEMINI_MODE: Record<Mode, string> = { plan: "plan", edit: "auto_edit", full: "yolo" };
+const AGY_MODE: Record<Mode, string[]> = {
+  plan: ["--mode", "plan"],
+  edit: ["--mode", "accept-edits"],
+  full: ["--mode", "auto", "--dangerously-skip-permissions"],
+};
+export type GeminiBackend = "gemini" | "agy";
+let geminiBackend: GeminiBackend = "gemini";
 
 function claudeArgs(o: TurnOptions) {
   const args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", CLAUDE_MODE[o.mode]];
@@ -77,6 +87,20 @@ function codexArgs(o: TurnOptions) {
   return o.resume ? ["exec", "resume", ...flags, o.resume, "-"] : ["exec", ...flags, "-"];
 }
 
+function geminiArgs(o: TurnOptions) {
+  const args = ["--output-format", "stream-json", "--approval-mode", GEMINI_MODE[o.mode]];
+  if (o.model) args.push("-m", o.model);
+  if (o.resume) args.push("--resume", o.resume);
+  return args;
+}
+
+function agyArgs(o: TurnOptions) {
+  const args = ["--input-format", "stream-json", "--output-format", "stream-json", ...AGY_MODE[o.mode]];
+  if (o.model) args.push("--model", o.model);
+  if (o.resume) args.push("--conversation", o.resume);
+  return args;
+}
+
 // OpenCode's own agents: "plan" reads and plans, "build" edits. Its permission rules come from its config.
 function opencodeArgs(o: TurnOptions) {
   const args = ["run", "--format", "json", "--agent", o.mode === "plan" ? "plan" : "build", "-m", o.model || OPENCODE_MODEL];
@@ -84,8 +108,10 @@ function opencodeArgs(o: TurnOptions) {
   return args;
 }
 
+const ARGS_FOR: Record<AgentId, (o: TurnOptions) => string[]> = { claude: claudeArgs, codex: codexArgs, gemini: geminiArgs, opencode: opencodeArgs };
+
 // The command for one turn. Every prompt goes on stdin, so long prompts never hit a command-line limit.
-export function agentArgs(o: TurnOptions): { cmd: string; args: string[]; stdin: string } {
+export function agentArgs(o: TurnOptions, backend: GeminiBackend = "gemini"): { cmd: string; args: string[]; stdin: string } {
   // Codex's /review is its own reviewer (`codex exec review`): the uncommitted changes, or what the flags say.
   const review = o.agent === "codex" ? o.prompt.trim().match(/^\/review(?:\s+([\s\S]*))?$/) : null;
   if (review) {
@@ -93,8 +119,10 @@ export function agentArgs(o: TurnOptions): { cmd: string; args: string[]; stdin:
     const target = rest.startsWith("--") ? rest.split(/\s+/) : ["--uncommitted", ...(rest ? [rest] : [])];
     return { cmd: "codex", args: ["exec", "--json", "--skip-git-repo-check", ...CODEX_MODE[o.mode], ...(o.model ? ["-m", o.model] : []), "review", ...target], stdin: "" };
   }
-  const args = o.agent === "claude" ? claudeArgs(o) : o.agent === "codex" ? codexArgs(o) : opencodeArgs(o);
-  return { cmd: o.agent, args, stdin: o.prompt };
+  if (o.agent === "gemini" && backend === "agy") {
+    return { cmd: "agy", args: agyArgs(o), stdin: `${JSON.stringify({ event: "user", message: { content: o.prompt } })}\n` };
+  }
+  return { cmd: o.agent, args: ARGS_FOR[o.agent](o), stdin: o.prompt };
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -128,7 +156,7 @@ export function explain(raw: string): string {
   }
   const model = msg.match(/['`"]([\w.-]+)['`"] model is not supported/i)?.[1];
   if (model) return `Your Codex settings pick the model "${model}", which your ChatGPT sign-in can't use. Choose another model for Codex in Reverlo (the model box next to the agent), or change "model" in ~/.codex/config.toml.`;
-  if (/not logged in|unauthorized|401|login|invalid api key/i.test(msg)) return `The agent isn't signed in on the computer Reverlo runs on. Open a terminal there and run its login once (claude, then /login; or codex login --device-auth), then try again.`;
+  if (/not logged in|unauthorized|401|login|invalid api key/i.test(msg)) return `The agent isn't signed in on the computer Reverlo runs on. Open a terminal there and run its login once (claude, then /login; codex login --device-auth; or gemini), then try again.`;
   if (/rate limit|usage limit|quota|429|out of credits/i.test(msg)) return `You've hit this agent's usage limit for now (${clip(msg, 160)}). Wait for it to reset, or switch to another agent.`;
   return clip(msg, 600);
 }
@@ -244,71 +272,205 @@ export function codexParser(emit: (e: AgentEvent) => void): Parser {
   };
 }
 
+export function geminiParser(emit: (e: AgentEvent) => void): Parser {
+  let final: { ok: boolean; costUsd?: number; error?: string } | null = null;
+  let session = "";
+  let pending = "";
+  let emittedText = false;
+  const seenTools = new Set<string>();
+  const flush = () => {
+    if (!pending.trim()) {
+      pending = "";
+      return;
+    }
+    emittedText = true;
+    emit({ t: "item", item: { kind: "text", text: pending } });
+    pending = "";
+  };
+  return {
+    result: () => final,
+    line: (e) => {
+      // Antigravity CLI (`agy --output-format stream-json`) emits `{ event, ... }`.
+      if (typeof e?.event === "string") {
+        if (e.event === "init" && typeof e.conversation_id === "string" && e.conversation_id && !session) emit({ t: "session", id: (session = e.conversation_id) });
+        if (e.event === "step_update" && e.step_update) {
+          const su = e.step_update;
+          if (su.step_type === "agent_response") {
+            if (typeof su.text_delta === "string" && su.text_delta) {
+              pending += su.text_delta;
+              emit({ t: "delta", text: su.text_delta });
+            }
+            if (su.state === "DONE") flush();
+          } else if (su.step_type === "tool") {
+            flush();
+            const id = String(su.step_index ?? "");
+            const info = su.tool_info ?? {};
+            if (!seenTools.has(id)) {
+              seenTools.add(id);
+              emit({ t: "item", item: { kind: "tool", id, name: String(info.name ?? su.tool_name ?? "tool"), detail: toolDetail(info.parameters) } });
+            }
+            if (su.state === "DONE") {
+              const ok = !info.error;
+              emit({ t: "tool_done", id, ok, output: clipBlock(ok ? (info.output ?? "") : (info.error?.message ?? info.output ?? "")) });
+            }
+          }
+        }
+        if (e.event === "result" && e.result) {
+          flush();
+          const r = e.result;
+          const ok = r.status === "SUCCESS";
+          if (ok && !emittedText && typeof r.response === "string" && r.response.trim()) emit({ t: "item", item: { kind: "text", text: r.response } });
+          final = { ok, error: ok ? undefined : explain(String(r.error || r.status || "Gemini failed")) };
+          const u = r.usage;
+          if (u) {
+            const fresh = num(u.input_tokens);
+            const cacheRead = num(u.cache_read_tokens);
+            const context = fresh + cacheRead;
+            emit({ t: "usage", usage: { context: context || null, window: null, cacheRead, cacheWrite: 0, fresh, output: num(u.output_tokens), ttlSec: null } });
+          }
+        }
+        return;
+      }
+      // Gemini CLI (`gemini --output-format stream-json`) emits `{ type, ... }`.
+      if (e?.type === "init" && typeof e.session_id === "string" && e.session_id && !session) emit({ t: "session", id: (session = e.session_id) });
+      if (e?.type === "message" && e.role === "assistant" && typeof e.content === "string") {
+        if (e.delta) {
+          pending += e.content;
+          emit({ t: "delta", text: e.content });
+        } else {
+          pending = "";
+          if (e.content.trim()) {
+            emittedText = true;
+            emit({ t: "item", item: { kind: "text", text: e.content } });
+          }
+        }
+      }
+      if (e?.type === "tool_use") {
+        flush();
+        emit({ t: "item", item: { kind: "tool", id: String(e.tool_id ?? e.id ?? ""), name: String(e.tool_name ?? e.name ?? "tool"), detail: toolDetail(e.parameters ?? e.input) } });
+      }
+      if (e?.type === "tool_result") {
+        const ok = e.status !== "error" && !e.is_error;
+        emit({ t: "tool_done", id: String(e.tool_id ?? e.id ?? ""), ok, output: clipBlock(ok ? (e.output ?? "") : (e.error?.message ?? e.output ?? "")) });
+      }
+      if (e?.type === "error" && e.severity !== "warning") final = { ok: false, error: explain(String(e.error?.message ?? e.message ?? "Gemini failed")) };
+      if (e?.type === "result") {
+        flush();
+        const ok = e.status !== "error" && !e.is_error;
+        final = {
+          ok,
+          costUsd: typeof e.stats?.total_cost_usd === "number" ? e.stats.total_cost_usd : undefined,
+          error: ok ? undefined : explain(String(e.error?.message ?? e.message ?? "Gemini failed")),
+        };
+        const st = e.stats;
+        if (st) {
+          const input = num(st.input_tokens);
+          const cacheRead = num(st.cached ?? st.cached_tokens ?? st.cache_read_input_tokens);
+          emit({ t: "usage", usage: { context: input || null, window: null, cacheRead, cacheWrite: 0, fresh: Math.max(0, input - cacheRead), output: num(st.output_tokens), ttlSec: null } });
+        }
+      }
+    },
+  };
+}
+
+const PARSER_FOR: Record<AgentId, (emit: (e: AgentEvent) => void) => Parser> = { claude: claudeParser, codex: codexParser, gemini: geminiParser, opencode: opencodeParser };
+
 // ---------- running a turn ----------
 
 export function runTurn(o: TurnOptions): TurnHandle {
   // Tests set KUVEND_FAKE_AGENT to a script that plays the agent, so they never call a real model.
   const fake = process.env.KUVEND_FAKE_AGENT;
-  const real = agentArgs(o);
-  const cmd = fake ? process.execPath : real.cmd;
-  const args = fake ? [fake, o.agent, ...real.args] : real.args;
   let thread = o.resume ?? "";
   const onEvent = (e: AgentEvent) => {
     if (e.t === "session") thread = e.id;
     o.onEvent(e);
   };
-  const parser = o.agent === "claude" ? claudeParser(onEvent) : o.agent === "codex" ? codexParser(onEvent) : opencodeParser(onEvent);
-  let child: ChildProcess;
+  const parser = PARSER_FOR[o.agent](onEvent);
+  let child: ChildProcess | undefined;
   let stopped = false;
   const done = new Promise<{ ok: boolean; costUsd?: number; error?: string }>((resolve) => {
-    try {
-      child = start(cmd, args, { cwd: o.cwd, env: { ...process.env, PWD: o.cwd, KUVEND: "1" }, stdio: ["pipe", "pipe", "pipe"] }); // OpenCode works in $PWD, not in cwd
-    } catch (e) {
-      resolve({ ok: false, error: `Couldn't start ${cmd}: ${e instanceof Error ? e.message : e}` });
-      return;
-    }
-    let buf = "";
-    let err = "";
-    child.stdout?.on("data", (d: Buffer) => {
-      buf += d.toString("utf8");
-      let nl: number;
-      while ((nl = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, nl).trim();
-        buf = buf.slice(nl + 1);
-        if (!line.startsWith("{")) continue;
-        try {
-          parser.line(JSON.parse(line));
-        } catch {
-          /* a line that isn't JSON contributes nothing */
-        }
-      }
-    });
-    child.stderr?.on("data", (d: Buffer) => (err = (err + d.toString("utf8")).slice(-4000)));
-    child.on("error", (e) => resolve({ ok: false, error: /ENOENT/.test(String(e)) ? `${cmd} isn't installed, or isn't on your PATH.` : String(e) }));
-    child.on("close", (code) => {
+    const launch = async () => {
+      if (!fake && o.agent === "gemini") await detectAgents().catch(() => {});
       if (stopped) return resolve({ ok: false, error: "Stopped" });
-      if (o.agent === "codex" && thread && !fake) {
-        try {
-          const file = chatFile("codex", thread);
-          const usage = file ? codexUsage(fs.readFileSync(file, "utf8")) : null;
-          if (usage) o.onEvent({ t: "usage", usage });
-        } catch {
-          /* the context meter just stays on the turn's totals */
-        }
+      const real = agentArgs(o, fake ? "gemini" : geminiBackend);
+      const cmd = fake ? process.execPath : real.cmd;
+      const args = fake ? [fake, o.agent, ...real.args] : real.args;
+      try {
+        child = start(cmd, args, { cwd: o.cwd, env: { ...process.env, PWD: o.cwd, KUVEND: "1" }, stdio: ["pipe", "pipe", "pipe"] }); // OpenCode works in $PWD, not in cwd
+      } catch (e) {
+        resolve({ ok: false, error: `Couldn't start ${cmd}: ${e instanceof Error ? e.message : e}` });
+        return;
       }
-      const r = parser.result();
-      if (r) return resolve(r);
-      resolve({ ok: code === 0, error: code === 0 ? undefined : explain(clip(err || `${cmd} exited with code ${code}`, 600)) });
-    });
-    child.stdin?.end(real.stdin);
+      let buf = "";
+      let err = "";
+      child.stdout?.on("data", (d: Buffer) => {
+        buf += d.toString("utf8");
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line.startsWith("{")) continue;
+          try {
+            parser.line(JSON.parse(line));
+          } catch {
+            /* a line that isn't JSON contributes nothing */
+          }
+        }
+      });
+      child.stderr?.on("data", (d: Buffer) => (err = (err + d.toString("utf8")).slice(-4000)));
+      child.on("error", (e) => resolve({ ok: false, error: /ENOENT/.test(String(e)) ? `${cmd} isn't installed, or isn't on your PATH.` : String(e) }));
+      child.on("close", (code) => {
+        if (stopped) return resolve({ ok: false, error: "Stopped" });
+        if (o.agent === "codex" && thread && !fake) {
+          try {
+            const file = chatFile("codex", thread);
+            const usage = file ? codexUsage(fs.readFileSync(file, "utf8")) : null;
+            if (usage) o.onEvent({ t: "usage", usage });
+          } catch {
+            /* the context meter just stays on the turn's totals */
+          }
+        }
+        const r = parser.result();
+        if (r) return resolve(r);
+        resolve({ ok: code === 0, error: code === 0 ? undefined : explain(clip(err || `${cmd} exited with code ${code}`, 600)) });
+      });
+      child.stdin?.end(real.stdin);
+    };
+    void launch();
   });
   return {
     done,
     stop: () => {
       stopped = true;
-      killTree(child);
+      if (child) killTree(child);
     },
   };
+}
+
+// `agy models` prints `<slug>\t<Label>` lines; keep only concrete Gemini slugs in order.
+export function agyModels(out: string): string[] {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const line of out.split(/\r?\n/)) {
+    const slug = line.trim().split(/\s+/)[0] ?? "";
+    if (!/^gemini-[\w.-]+$/i.test(slug) || seen.has(slug)) continue;
+    seen.add(slug);
+    list.push(slug);
+  }
+  return list;
+}
+
+let agyList: { at: number; value: Promise<string[]> } | null = null;
+function listAgy(): Promise<string[]> {
+  if (!agyList || Date.now() - agyList.at > 10 * 60_000) {
+    const value = run("agy", ["models"], { cwd: os.tmpdir(), timeoutMs: 20_000 }).then((r) => (r.ok ? agyModels(r.out) : []));
+    const entry = { at: Date.now(), value };
+    agyList = entry;
+    void value.then((v) => {
+      if (!v.length && agyList === entry) agyList = null;
+    });
+  }
+  return agyList.value;
 }
 
 // `opencode models` prints one provider/model per line. The free ones (…-free, …:free) come first.
@@ -334,13 +496,65 @@ function listOpencode(): Promise<string[]> {
 }
 
 // Models to suggest in the model box. Codex keeps the list its account can use in models_cache.json;
-// Claude Code takes short aliases; OpenCode lists its own, free ones first. A slow OpenCode list is
-// waited for a few seconds at most; the next ask then has it.
+// Claude Code takes short aliases; Gemini puts live `agy models` first and keeps every Gemini version
+// selectable; OpenCode lists its own, free ones first.
 export async function modelSuggestions(): Promise<Record<AgentId, string[]>> {
   const base = staticSuggestions();
-  const oc = await Promise.race([listOpencode(), new Promise<string[]>((r) => setTimeout(() => r([]), 6000).unref())]);
-  return oc.length ? { ...base, opencode: oc } : base;
+  await Promise.race([detectAgents(), new Promise((r) => setTimeout(r, 8000).unref())]);
+  const [oc, gm] = await Promise.all([
+    Promise.race([listOpencode(), new Promise<string[]>((r) => setTimeout(() => r([]), 6000).unref())]),
+    geminiBackend === "agy" ? Promise.race([listAgy(), new Promise<string[]>((r) => setTimeout(() => r([]), 6000).unref())]) : Promise.resolve([]),
+  ]);
+  const gemini = [...new Set([...gm, ...base.gemini])];
+  return { ...base, ...(oc.length ? { opencode: oc } : {}), gemini };
 }
+
+export const GEMINI_MODELS = [
+  "gemini-4-neon-xhigh",
+  "gemini-4-neon-high",
+  "gemini-4-neon-medium",
+  "gemini-4-neon-low",
+  "gemini-4-neon",
+  "gemini-4-hydrogen-xhigh",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
+  "gemini-4-hydrogen",
+  "gemini-4-carbon-high",
+  "gemini-4-carbon-medium",
+  "gemini-4-carbon-low",
+  "gemini-4-carbon",
+  "gemini-4-argon-high",
+  "gemini-4-argon-medium",
+  "gemini-4-argon-low",
+  "gemini-4-argon",
+  "gemini-pro-orchestrator-neon",
+  "gemini-pro-orchestrator",
+  "gemini-pro-orchestrator-argon",
+  "gemini-3.8-flash-high",
+  "gemini-3.8-flash-medium",
+  "gemini-3.8-flash-low",
+  "gemini-3.8-flash",
+  "gemini-3.7-flash-high",
+  "gemini-3.7-flash-medium",
+  "gemini-3.7-flash-low",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash-high",
+  "gemini-3.6-flash-medium",
+  "gemini-3.6-flash-low",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-pro-high",
+  "gemini-3.1-pro-medium",
+  "gemini-3.1-pro-preview",
+  "gemini-3.1-flash-lite-preview",
+  "gemini-3-pro-preview",
+  "gemini-3-flash-preview",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+];
 
 function staticSuggestions(): Record<AgentId, string[]> {
   let codex: string[] = [];
@@ -352,7 +566,38 @@ function staticSuggestions(): Record<AgentId, string[]> {
   } catch {
     /* no cache yet: Codex fills it on first run */
   }
-  return { claude: ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "opus", "sonnet", "haiku"], codex, opencode: [OPENCODE_MODEL, "opencode/deepseek-v4.1-flash", "opencode/deepseek-v4-pro"] };
+  return {
+    claude: ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "opus", "sonnet", "haiku"],
+    codex,
+    gemini: [...GEMINI_MODELS],
+    opencode: [
+      OPENCODE_MODEL,
+      "opencode/deepseek-v4.1-flash",
+      "opencode/deepseek-v4-pro",
+      "openrouter/google/gemini-4-neon",
+      "openrouter/google/gemini-4-hydrogen",
+      "openrouter/google/gemini-4-carbon",
+      "openrouter/google/gemini-4-argon",
+      "openrouter/google/gemini-3.8-flash",
+      "openrouter/google/gemini-3.7-flash",
+      "openrouter/google/gemini-3.6-flash",
+      "openrouter/google/gemini-3.5-flash",
+      "openrouter/google/gemini-3.1-pro-preview",
+      "openrouter/google/gemini-3-flash-preview",
+    ],
+  };
+}
+
+function geminiSignedIn(): boolean | undefined {
+  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY) return true;
+  const dir = path.join(os.homedir(), ".gemini");
+  if (
+    fs.existsSync(path.join(dir, "oauth_creds.json")) ||
+    fs.existsSync(path.join(dir, "google_accounts.json")) ||
+    fs.existsSync(path.join(dir, "antigravity-cli", "settings.json")) ||
+    fs.existsSync(path.join(dir, "antigravity-cli", "jetski_state.pbtxt"))
+  ) return true;
+  return undefined;
 }
 
 // Which agents are installed, their versions, and whether they're signed in here, for the launch screen.
@@ -366,21 +611,29 @@ export function detectAgents(): Promise<Record<AgentId, AgentInfo>> {
 }
 
 async function detectNow(): Promise<Record<AgentId, AgentInfo>> {
-  const [c, x, o, ca, xa] = await Promise.all([
+  const [c, x, g, a, o, ca, xa] = await Promise.all([
     run("claude", ["--version"], { timeoutMs: 20_000 }),
     run("codex", ["--version"], { timeoutMs: 20_000 }),
+    run("gemini", ["--version"], { timeoutMs: 20_000 }),
+    run("agy", ["--version"], { timeoutMs: 20_000 }),
     run("opencode", ["--version"], { timeoutMs: 20_000 }),
     run("claude", ["auth", "status"], { timeoutMs: 20_000 }),
     run("codex", ["login", "status"], { timeoutMs: 20_000 }),
   ]);
-  const v = (r: { ok: boolean; out: string }, signedIn?: boolean): AgentInfo => ({ installed: r.ok, version: r.ok ? r.out.trim().split("\n")[0] : undefined, signedIn: r.ok ? signedIn : undefined });
+  geminiBackend = g.ok ? "gemini" : a.ok ? "agy" : "gemini";
+  const v = (r: { ok: boolean; out: string }, signedIn?: boolean, prefix = ""): AgentInfo => ({
+    installed: r.ok,
+    version: r.ok ? `${prefix}${r.out.trim().split("\n")[0]}` : undefined,
+    signedIn: r.ok ? signedIn : undefined,
+  });
   let claudeIn: boolean | undefined;
   try {
     claudeIn = JSON.parse(ca.out)?.loggedIn === true;
   } catch {
     claudeIn = undefined;
   }
+  const gemInfo = g.ok ? v(g, geminiSignedIn()) : v(a, geminiSignedIn(), "agy ");
   // OpenCode's free models need no sign-in.
   // `codex login status` answers on stderr.
-  return { claude: v(c, claudeIn), codex: v(x, xa.ok ? /logged in/i.test(xa.out + xa.err) : undefined), opencode: v(o, true) };
+  return { claude: v(c, claudeIn), codex: v(x, xa.ok ? /logged in/i.test(xa.out + xa.err) : undefined), gemini: gemInfo, opencode: v(o, true) };
 }

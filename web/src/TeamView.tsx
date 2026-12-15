@@ -109,7 +109,7 @@ function StepRow({ step: s, steps, seat, now, t0, t1 }: { step: CrewStep; steps:
           {s.error && s.status !== "waiting" && <p className="text-[13.5px] text-clip">{s.error}</p>}
           {s.report && <div className="prose-take text-[14px]" dangerouslySetInnerHTML={{ __html: renderMarkdown(s.report) }} />}
           <details className="text-[13px] text-silk-2">
-            <summary className="cursor-pointer text-silk-3 hover:text-silk">What the lead asked for</summary>
+            <summary className="cursor-pointer text-silk-3 hover:text-silk">{s.directed ? "What you asked this agent to build" : "What the lead asked for"}</summary>
             <p className="pt-2 leading-relaxed whitespace-pre-wrap" style={{ overflowWrap: "anywhere" }}>
               {s.brief}
             </p>

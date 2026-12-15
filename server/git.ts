@@ -74,7 +74,10 @@ export async function snapshot(cwd: string, label: string): Promise<string> {
   const index = tmpIndex();
   try {
     const env = { ...IDENTITY, GIT_INDEX_FILE: index };
-    const add = await rawGit(cwd, ["add", "-A", "--", ".", ...HEAVY.map((d) => `:(exclude,glob)**/${d}/**`)], env);
+    const privateFiles = label.startsWith("mirror/")
+      ? [".env", ".env.*", "*.pem", "*.key", ".npmrc", ".netrc", "id_rsa", "id_ed25519"].map(name => `:(exclude,glob,icase)**/${name}`)
+      : [];
+    const add = await rawGit(cwd, ["add", "-A", "--", ".", ...privateFiles, ...HEAVY.map((d) => `:(exclude,glob)**/${d}/**`)], env);
     if (!add.ok) throw new Error(gitError(add.err, "git add failed"));
     const tree = await git(cwd, ["write-tree"], env);
     if (!tree.ok) throw new Error(tree.err.trim() || "git write-tree failed");
